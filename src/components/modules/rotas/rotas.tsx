@@ -181,7 +181,7 @@ function PainelMarco({ rota, marco, registro, mentoradoId, regua, porMes }: { ro
           {!simples && (
             <>
               <FormField label="Próxima ação" htmlFor={`${id}-acao`}>
-                <Input id={`${id}-acao`} value={campos.proximaAcao} placeholder="a ação concreta até a próxima sessão" disabled={!editar} onChange={(e) => mudar({ proximaAcao: e.target.value })} />
+                <Textarea id={`${id}-acao`} minRows={2} value={campos.proximaAcao} placeholder="a ação concreta até a próxima sessão" disabled={!editar} onChange={(e) => mudar({ proximaAcao: e.target.value })} />
               </FormField>
               <FormField label="Bloqueios (um por linha)" htmlFor={`${id}-bloqueios`}>
                 <Textarea id={`${id}-bloqueios`} minRows={2} value={campos.bloqueios} disabled={!editar} onChange={(e) => mudar({ bloqueios: e.target.value })} />
