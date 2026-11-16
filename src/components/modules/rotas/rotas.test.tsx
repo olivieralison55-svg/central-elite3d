@@ -264,7 +264,7 @@ describe("tela Rotas (OPS-16, OPS-17, OPS-19, WRITE-03, UI-05, DATA-07)", () => 
   it("OPS-16: marcar um critério atualiza o contador e a barra sem fechar o painel e sem perder o campo ainda não salvo", () => {
     ui = { ...ui, marcoAberto: "mk1" };
     const inicio = tela();
-    digitar(inicio.vistos, "mk-mk1-acao", "Nova ação ainda não salva");
+    digitar(inicio.vistos, "mk-mk1-acao", "Nova ação ainda não salva", "textarea");
     escolher(inicio.vistos, "mk-mk1-status", "BLOQUEADO");
     marcar(tela().vistos, "Bati R$ 500 acumulados na rota");
     const depois = tela();
@@ -274,7 +274,7 @@ describe("tela Rotas (OPS-16, OPS-17, OPS-19, WRITE-03, UI-05, DATA-07)", () => 
     expect(depois.html).toContain(">3 de 4<");
     expect(depois.html).toMatch(/role="progressbar"[^>]*aria-valuenow="75"/);
     expect(depois.vistos.filter((v) => v.tipo === "checkbox").map((v) => v.props.checked)).toEqual([true, true, true, false]);
-    expect(prop(depois.vistos, "input", (p) => p.id === "mk-mk1-acao", "value")).toBe("Nova ação ainda não salva");
+    expect(prop(depois.vistos, "textarea", (p) => p.id === "mk-mk1-acao", "value")).toBe("Nova ação ainda não salva");
     expect(prop(depois.vistos, "select", (p) => p.id === "mk-mk1-status", "value")).toBe("BLOQUEADO");
     // Desmarcar volta: o contador e a barra descem.
     marcar(depois.vistos, "Conheço meu CMV");
@@ -283,7 +283,7 @@ describe("tela Rotas (OPS-16, OPS-17, OPS-19, WRITE-03, UI-05, DATA-07)", () => 
     expect(mudancas).toEqual([]);
     expect(fim.html).toContain(">1 de 4<");
     expect(fim.html).toMatch(/role="progressbar"[^>]*aria-valuenow="25"/);
-    expect(prop(fim.vistos, "input", (p) => p.id === "mk-mk1-acao", "value")).toBe("Nova ação ainda não salva");
+    expect(prop(fim.vistos, "textarea", (p) => p.id === "mk-mk1-acao", "value")).toBe("Nova ação ainda não salva");
   });
 
   it("W09: salvar a evolução grava o texto dos marcados, os pendentes, o progresso derivado e os campos do registro, e recarrega", async () => {
@@ -291,7 +291,7 @@ describe("tela Rotas (OPS-16, OPS-17, OPS-19, WRITE-03, UI-05, DATA-07)", () => 
     ui = { ...ui, marcoAberto: "mk1" };
     const lista = tela().vistos;
     marcar(lista, "Bati R$ 500 acumulados na rota");
-    digitar(lista, "mk-mk1-acao", "  Fechar a inscrição  ");
+    digitar(lista, "mk-mk1-acao", "  Fechar a inscrição  ", "textarea");
     digitar(lista, "mk-mk1-bloqueios", "Sem ponto de energia\n\n  Falta banner  ", "textarea");
     digitar(lista, "mk-mk1-data", "2026-09-16");
     escolher(lista, "mk-mk1-status", "AGUARDANDO_VALIDACAO");
@@ -314,7 +314,7 @@ describe("tela Rotas (OPS-16, OPS-17, OPS-19, WRITE-03, UI-05, DATA-07)", () => 
     expect(ordem).toEqual(["recarregar"]);
     // O painel segue aberto, com o que foi digitado.
     expect(mudancas).toEqual([]);
-    expect(prop(tela().vistos, "input", (p) => p.id === "mk-mk1-acao", "value")).toBe("  Fechar a inscrição  ");
+    expect(prop(tela().vistos, "textarea", (p) => p.id === "mk-mk1-acao", "value")).toBe("  Fechar a inscrição  ");
   });
 
   it("W09: o marco de outro mentorado grava com o id dele, e o painel dele abre do que está salvo (sem registro, não iniciado)", async () => {
@@ -623,8 +623,8 @@ describe("papéis e capacidades (WRITE-08, WRITE-09, WRITE-03)", () => {
     expect(html).toContain("Qualificar a feira com o organizador");
     expect(lista.filter((v) => v.tipo === "checkbox").every((v) => v.props.disabled === true)).toBe(true);
     expect(lista.filter((v) => v.tipo === "checkbox")).toHaveLength(4);
-    for (const id of ["mk-mk1-data", "mk-mk1-acao"]) expect(prop(lista, "input", (p) => p.id === id, "disabled")).toBe(true);
-    expect(prop(lista, "textarea", (p) => p.id === "mk-mk1-bloqueios", "disabled")).toBe(true);
+    expect(prop(lista, "input", (p) => p.id === "mk-mk1-data", "disabled")).toBe(true);
+    for (const id of ["mk-mk1-acao", "mk-mk1-bloqueios"]) expect(prop(lista, "textarea", (p) => p.id === id, "disabled")).toBe(true);
     expect(prop(lista, "select", (p) => p.id === "mk-mk1-status", "disabled")).toBe(true);
     expect(html).not.toContain("Salvar evolução");
     expect(html).not.toContain("Registrar faturamento");
