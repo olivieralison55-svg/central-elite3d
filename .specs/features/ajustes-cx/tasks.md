@@ -363,9 +363,9 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] Render mostra "1 migrado(s)"
-- [ ] Gate check passes: Full
-- [ ] Test count: 914 → 915
+- [x] Render mostra "1 migrado(s)"
+- [x] Gate check passes: Full
+- [x] Test count: 914 → 915
 
 **Tests**: unit (render)
 **Gate**: full

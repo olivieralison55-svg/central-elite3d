@@ -249,18 +249,18 @@ de dois indicadores (implementação e marcos) e quer um indicador de engajament
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| SIT-01 | P1: Migrado | Tasks | Pending |
-| SIT-02 | P1: Migrado | Tasks | Pending |
-| SIT-03 | P1: Migrado | Tasks | Pending |
-| SIT-04 | P1: Migrado | Tasks | Pending |
+| SIT-01 | P1: Migrado | Tasks | Done |
+| SIT-02 | P1: Migrado | Tasks | Done |
+| SIT-03 | P1: Migrado | Tasks | Done |
+| SIT-04 | P1: Migrado | Tasks | Done |
 | SIT-05 | P1: Migrado | Tasks | Pending |
-| SIT-06 | P1: Migrado | Tasks | Pending |
-| SIT-07 | P1: Migrado | Tasks | Pending |
-| SIT-08 | P1: Migrado | Tasks | Pending |
-| SIT-09 | P1: Migrado | Tasks | Pending |
-| SIT-10 | P1: Migrado | Tasks | Pending |
-| SIT-11 | P1: Migrado | Tasks | Pending |
-| SIT-12 | P1: Migrado | Tasks | Pending |
+| SIT-06 | P1: Migrado | Tasks | Done |
+| SIT-07 | P1: Migrado | Tasks | Done |
+| SIT-08 | P1: Migrado | Tasks | Done |
+| SIT-09 | P1: Migrado | Tasks | Done |
+| SIT-10 | P1: Migrado | Tasks | Done |
+| SIT-11 | P1: Migrado | Tasks | Done |
+| SIT-12 | P1: Migrado | Tasks | Done |
 | AGD-01 | P1: Exclusão | Tasks | Pending |
 | AGD-02 | P1: Exclusão | Tasks | Pending |
 | AGD-03 | P1: Exclusão | Tasks | Pending |

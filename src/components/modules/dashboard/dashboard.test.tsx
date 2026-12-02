@@ -208,6 +208,13 @@ describe("Dashboard e Acompanhamento (OPS-01, OPS-04, OPS-10, NAV-10, GER-08, UI
     expect(sem.mudancas).toEqual([{ filtro: { ...UI_INICIAL.filtro, qDash: "bruno" } }]);
   });
 
+  it("SIT-12: o card de ativos mostra os migrados ao lado de pausados e cancelados", () => {
+    const dados = datasetDeTeste();
+    dados.mentorados = dados.mentorados.map((m) => (m.id === "m2" ? { ...m, situacao: "migrado", plano_contratado: "Vitalício" } : m));
+    const { html } = tela(<Dashboard modo="completo" />, "admin", { dados });
+    expect(html).toContain("1 pausado(s) · 0 cancelado(s) · 1 migrado(s)");
+  });
+
   it("OPS-04: sem escolha a matriz abre no mês mais recente com reunião; o seletor grava o mês escolhido e a matriz segue o mês", () => {
     const padrao = tela(<Dashboard modo="completo" />, "admin");
     const seletor = padrao.vistos.find((v) => v.tipo === "select" && v.props.id === "mes-matriz")?.props;

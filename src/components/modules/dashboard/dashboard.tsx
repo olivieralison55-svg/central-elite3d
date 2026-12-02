@@ -103,7 +103,7 @@ function Numeros({ numeros }: { numeros: Painel["numeros"] }) {
     <section aria-label="Números gerais" className="space-y-3">
       <SectionLabel as="h2">Números gerais</SectionLabel>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Mentorados ativos" value={numeros.ativos} caption={`${numeros.pausados} pausado(s) · ${numeros.cancelados} cancelado(s)`} />
+        <StatCard label="Mentorados ativos" value={numeros.ativos} caption={`${numeros.pausados} pausado(s) · ${numeros.cancelados} cancelado(s) · ${numeros.migrados} migrado(s)`} />
         <StatCard label="Sessões 1:1 concluídas" value={numeros.concluidas1a1} caption="no total" />
         <StatCard label="Agendadas" value={numeros.agendadas1a1} caption="próximas sessões 1:1" />
         <StatCard label="Encontros em grupo" value={numeros.encontros} caption={`${numeros.presencas} presença(s) · ${numeros.encontrosAgendados} agendado(s)`} />
