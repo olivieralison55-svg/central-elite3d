@@ -226,11 +226,11 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] Fixture com um mentorado de cada situação: `migrados` devolve só o migrado
-- [ ] `ehAtivo` de um migrado é `false`
-- [ ] `ativos`, `pausados`, `cancelados` não trazem o migrado
-- [ ] Gate check passes: Quick
-- [ ] Test count: 902 → 905
+- [x] Fixture com um mentorado de cada situação: `migrados` devolve só o migrado
+- [x] `ehAtivo` de um migrado é `false`
+- [x] `ativos`, `pausados`, `cancelados` não trazem o migrado
+- [x] Gate check passes: Quick
+- [x] Test count: 902 → 905
 
 **Tests**: unit
 **Gate**: quick

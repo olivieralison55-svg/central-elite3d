@@ -77,3 +77,24 @@ describe("regras de mentorado (OPS-11, OPS-13)", () => {
     ]);
   });
 });
+
+describe("situação migrado (SIT-10, SIT-11)", () => {
+  const migrado: Mentorado = { ...DADOS.mentorados[0], id: "m6", nome: "Fabio Migrado", situacao: "migrado", cancelado: false };
+  const TODOS = [...MENTORADOS, migrado];
+  const idsDe = (filtro: string) => filtrarMentorados(TODOS, filtro, "").lista.map((m) => m.id);
+
+  it("o filtro `migrados` lista só quem tem situação migrado", () => {
+    expect(idsDe("migrados")).toEqual(["m6"]);
+  });
+
+  it("migrado não é ativo, e ativos, pausados e cancelados não o trazem", () => {
+    expect(ehAtivo(migrado)).toBe(false);
+    expect(idsDe("ativos")).toEqual(["m1", "m2", "m3"]);
+    expect(idsDe("pausados")).toEqual(["m4"]);
+    expect(idsDe("cancelados")).toEqual(["m5"]);
+  });
+
+  it("o migrado segue na lista de todos", () => {
+    expect(idsDe("")).toEqual(["m1", "m2", "m3", "m4", "m5", "m6"]);
+  });
+});
