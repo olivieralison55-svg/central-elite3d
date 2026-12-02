@@ -975,9 +975,9 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] Só `select`/`with` (grep sem `insert|update|delete|alter|drop`)
-- [ ] Gate check passes: Build
-- [ ] Test count: 970 → 970
+- [x] Só `select`/`with` (grep sem `insert|update|delete|alter|drop`)
+- [x] Gate check passes: Build
+- [x] Test count: 969 → 969
 
 **Tests**: none
 **Gate**: build
