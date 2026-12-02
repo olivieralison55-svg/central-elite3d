@@ -112,9 +112,21 @@ export function confirmarSessao(id: string, mentor: string, db: SupabaseClient =
   return conferir("sessoes", db.from("sessoes").update({ status: "Concluída", mentor }).eq("id", id).select("id"));
 }
 
-// W05 (index.html:3677).
-export function delSessao(id: string, db: SupabaseClient = cliente()): Promise<ResultadoEscrita> {
-  return conferir("sessoes", db.from("sessoes").delete().eq("id", id).select("id"));
+// W05 (index.html:3677): a rpc excluir_sessao apaga a linha e descarta o evento do Google na mesma
+// transação, para o sync não recriá-la (AGD-04, AGD-07). Ela devolve o id apagado; sem id, nada saiu.
+const SESSAO_EXCLUIDA = z.string().min(1);
+export async function delSessao(id: string, db: SupabaseClient = cliente()): Promise<ResultadoEscrita> {
+  const { data, error } = await db.rpc("excluir_sessao", { p_id: id });
+  if (error) {
+    console.error("[central-elite3d] excluir_sessao", error);
+    return { ok: false, erro: error.message };
+  }
+  const excluida = SESSAO_EXCLUIDA.safeParse(data);
+  if (!excluida.success) {
+    console.error("[central-elite3d] excluir_sessao: schema mismatch", excluida.error.issues);
+    return { ok: false, erro: "A exclusão não confirmou a sessão apagada." };
+  }
+  return { ok: true, linhas: 1 };
 }
 
 // W09: a evolução de um marco. A rota simples grava só status e data; a rica leva também o teste

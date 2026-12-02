@@ -419,11 +419,11 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] Sucesso devolve `ok: true`
-- [ ] Erro da rpc devolve `ok: false` com a mensagem
-- [ ] A chamada passa só o id pedido (nenhuma outra sessão)
-- [ ] Gate check passes: Quick
-- [ ] Test count: 917 → 920
+- [x] Sucesso devolve `ok: true`
+- [x] Erro da rpc devolve `ok: false` com a mensagem
+- [x] A chamada passa só o id pedido (nenhuma outra sessão)
+- [x] Gate check passes: Quick
+- [x] Test count: 915 → 916
 
 **Tests**: unit
 **Gate**: quick
@@ -451,7 +451,7 @@ T36 → T37 → T38 → T39
 - [ ] Falha na consulta derruba a rodada com erro
 - [ ] `deno check` sem erro; invocação manual devolve `descartadas`
 - [ ] Gate check passes: Build
-- [ ] Test count: 920 → 920
+- [ ] Test count: 916 → 916
 
 **Tests**: none
 **Gate**: build

@@ -120,10 +120,9 @@ const SESSOES: Array<[string, (db: SupabaseClient) => Promise<ResultadoEscrita>]
   ["W03 cria", (db) => salvarSessao(null, SESSAO, db)],
   ["W03 atualiza", (db) => salvarSessao("s4", SESSAO, db)],
   ["W04", (db) => confirmarSessao("s3", "Luan", db)],
-  ["W05", (db) => delSessao("s3", db)],
 ];
 
-describe("escritas de sessão W01–W05 (WRITE-01, WRITE-02, OPS-06, OPS-08)", () => {
+describe("escritas de sessão W01–W05 (AGD-04, AGD-07, AGD-08, AGD-09, WRITE-01, WRITE-02, OPS-06, OPS-08)", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -192,10 +191,21 @@ describe("escritas de sessão W01–W05 (WRITE-01, WRITE-02, OPS-06, OPS-08)", (
     expect(f.pedidos).toEqual([[["from", "sessoes"], ["update", { status: "Concluída", mentor: "Luan" }], ["eq", "id", "s3"], ["select", "id"]]]);
   });
 
-  it("W05: delete().eq('id', id).select('id')", async () => {
-    const f = clienteFalso();
+  it("W05, AGD-04 e AGD-09: rpc('excluir_sessao', { p_id }) só com o id pedido, e o id devolvido vale sucesso", async () => {
+    const f = clienteFalso({ excluir_sessao: { data: "s3", error: null } });
     expect(await delSessao("s3", f.db)).toEqual({ ok: true, linhas: 1 });
-    expect(f.pedidos).toEqual([[["from", "sessoes"], ["delete"], ["eq", "id", "s3"], ["select", "id"]]]);
+    expect(f.pedidos).toEqual([[["rpc", "excluir_sessao", { p_id: "s3" }]]]);
+  });
+
+  it("W05 e AGD-08: o erro da rpc volta como { ok: false, erro } e vai ao console; sem id devolvido também é falha", async () => {
+    const erroNoConsole = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const mensagem = "sessão s3 não pôde ser excluída";
+    expect(await delSessao("s3", clienteFalso({ excluir_sessao: falha(mensagem) }).db)).toEqual({ ok: false, erro: mensagem });
+    expect(erroNoConsole.mock.calls.at(-1)).toEqual(["[central-elite3d] excluir_sessao", { message: mensagem }]);
+
+    const semId = await delSessao("s3", clienteFalso({ excluir_sessao: { data: null, error: null } }).db);
+    expect(semId.ok).toBe(false);
+    expect(erroNoConsole.mock.calls.at(-1)?.[0]).toBe("[central-elite3d] excluir_sessao: schema mismatch");
   });
 
   it("WRITE-02: resposta sem erro e com 0 linhas é { ok: false, zeroLinhas: true }, em W01–W05", async () => {
