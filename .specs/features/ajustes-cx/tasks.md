@@ -725,11 +725,11 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] Sem policy de `update` e `delete`
-- [ ] Excluir a sessão ou o mentorado leva as tentativas
+- [x] Sem policy de `update` e `delete`
+- [x] Excluir a sessão ou o mentorado leva as tentativas
 - [ ] Aplicar em produção só com o ok explícito do Lucas
-- [ ] Gate check passes: Build
-- [ ] Test count: 941 → 941
+- [x] Gate check passes: Build
+- [x] Test count: 941 → 941
 
 **Tests**: none
 **Gate**: build
