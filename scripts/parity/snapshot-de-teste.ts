@@ -40,6 +40,7 @@ export function relacoesDe(d: Dataset): Relacoes {
     validacao_lojas: d.validacaoLojas,
     validacao_eventos: d.validacaoEventos,
     acompanhamento_sem_sessao: d.acompanhamentos,
+    nps_envios: d.npsEnvios,
     mentores_ativos: d.mentores.map((nome) => ({ nome })),
   };
 }
