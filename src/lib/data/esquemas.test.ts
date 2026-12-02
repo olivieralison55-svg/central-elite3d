@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { z } from "zod";
 
 import { ESQUEMAS } from "./esquemas";
+import { validarLinhas } from "./paginar";
 
 type NomeRelacao = keyof typeof ESQUEMAS;
 
@@ -253,6 +254,7 @@ const LINHAS = {
     arquivo_path: "Luan/2026-10/x-relatorio.pdf",
   },
   validacao_eventos: { id: "e1", validacao_id: "v1", tipo: "estado:enviado", detalhe: "detalhe", criado_em: "2026-11-03T12:00:00Z" },
+  acompanhamento_sem_sessao: { mentorado_id: "m1", referencia: "2026-10-01", status: "contatado", ultimo_contato: "2026-11-10" },
 } satisfies Record<NomeRelacao, Record<string, unknown>>;
 
 // NOT NULL provado: nas migrations de supabase/migrations/ (e nas funções que elas criam), ou a
@@ -289,6 +291,7 @@ const NAO_NULO: Record<NomeRelacao, string[]> = {
   validacao_faturamento: ["id", "mentor", "competencia", "estado", "checklist"],
   validacao_lojas: ["id", "validacao_id", "marketplace", "loja_nome", "periodo_inicio", "periodo_fim", "vendas", "pedidos", "cancelamentos", "devolucoes", "reembolsos", "elegivel"],
   validacao_eventos: ["id", "validacao_id", "tipo", "criado_em"],
+  acompanhamento_sem_sessao: ["mentorado_id", "referencia", "status"],
 };
 
 const RELACOES = Object.keys(LINHAS) as NomeRelacao[];
@@ -331,6 +334,7 @@ describe("schemas das leituras R01–R23 (DATA-02, DATA-03, EDGE-05, GER-06)", (
       "validacao_faturamento",
       "validacao_lojas",
       "validacao_eventos",
+      "acompanhamento_sem_sessao",
     ]);
   });
 
@@ -404,6 +408,19 @@ describe("schemas das leituras R01–R23 (DATA-02, DATA-03, EDGE-05, GER-06)", (
       ["analise_ia_mentor", { ...LINHAS.analise_ia_mentor, mentorados: [{ ...LEITURA_MENTORADO, pros: "Vendeu" }] }, ["mentorados", 0, "pros"]],
     ];
     for (const [rel, linha, caminho] of casos) expect(caminhosRecusados(rel, linha), `${rel} ${caminho.join(".")}`).toEqual([caminho]);
+  });
+
+  it("ACP-02: o status aceita só os cinco valores do acompanhamento", () => {
+    for (const status of ["pendente", "contatado", "sem_resposta", "aguardando", "agendado"]) {
+      expect(ESQUEMAS.acompanhamento_sem_sessao.parse({ ...LINHAS.acompanhamento_sem_sessao, status }).status).toBe(status);
+    }
+  });
+
+  it("ACP-02: status fora do enum é descartado pelo validarLinhas", () => {
+    const erro = vi.spyOn(console, "error").mockImplementation(() => {});
+    const lido = validarLinhas("acompanhamento_sem_sessao", ESQUEMAS.acompanhamento_sem_sessao, [{ ...LINHAS.acompanhamento_sem_sessao, status: "Contato realizado" }]);
+    expect(lido).toEqual({ ok: false, erro: "acompanhamento_sem_sessao: schema mismatch" });
+    erro.mockRestore();
   });
 
   it("GER-06: a análise no formato antigo guarda pontos_fortes, pontos_de_atencao e sinais", () => {

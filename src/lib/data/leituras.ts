@@ -158,6 +158,7 @@ export async function carregarTudo(papel: Papel, usuarioId: string, db: Supabase
     validacoes: ou("validacao_faturamento", validacoes, []),
     validacaoLojas: ou("validacao_lojas", validacaoLojas, []),
     validacaoEventos: ou("validacao_eventos", validacaoEventos, []),
+    acompanhamentos: [], // T18 carrega
     mentores: ou("mentores_ativos", mentores, []),
   };
   return { ok: true, dados, erros };

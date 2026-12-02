@@ -330,6 +330,13 @@ export const ESQUEMAS = {
     detalhe: z.string().nullable(),
     criado_em: z.string(),
   }),
+  // 20261124c_acompanhamento_sem_sessao.sql: o status da lista "sem sessão há +30 dias".
+  acompanhamento_sem_sessao: z.object({
+    mentorado_id: z.string(),
+    referencia: z.string(),
+    status: z.enum(["pendente", "contatado", "sem_resposta", "aguardando", "agendado"]),
+    ultimo_contato: z.string().nullable(),
+  }),
 };
 
 type Linha<R extends keyof typeof ESQUEMAS> = z.infer<(typeof ESQUEMAS)[R]>;
@@ -364,6 +371,7 @@ export type MentorLoja = Linha<"mentor_lojas">;
 export type Validacao = Linha<"validacao_faturamento">;
 export type ValidacaoLoja = Linha<"validacao_lojas">;
 export type ValidacaoEvento = Linha<"validacao_eventos">;
+export type Acompanhamento = Linha<"acompanhamento_sem_sessao">;
 
 // R02–R22: as relações da carga, que nomeiam o erro de cada uma.
 export type Relacao =
@@ -393,7 +401,8 @@ export type Relacao =
   | "mentor_lojas"
   | "validacao_faturamento"
   | "validacao_lojas"
-  | "validacao_eventos";
+  | "validacao_eventos"
+  | "acompanhamento_sem_sessao";
 
 export type ErrosDeCarga = Partial<Record<Relacao, string>>;
 
@@ -423,5 +432,6 @@ export interface Dataset {
   validacoes: Validacao[];
   validacaoLojas: ValidacaoLoja[];
   validacaoEventos: ValidacaoEvento[];
+  acompanhamentos: Acompanhamento[]; // sem sessão há +30 dias
   mentores: string[]; // os mentores do cadastro, que recebem sessões novas (AD-013)
 }

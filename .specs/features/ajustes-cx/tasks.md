@@ -558,10 +558,10 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] Status fora do enum é descartado pelo `validarLinhas`
-- [ ] Fixtures compilam com o campo novo
-- [ ] Gate check passes: Quick
-- [ ] Test count: 925 → 927
+- [x] Status fora do enum é descartado pelo `validarLinhas`
+- [x] Fixtures compilam com o campo novo
+- [x] Gate check passes: Quick
+- [x] Test count: 920 → 922
 
 **Tests**: unit
 **Gate**: quick
