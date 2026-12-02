@@ -21,6 +21,7 @@ import {
   removerAnexo,
   restaurarCobranca,
   type ResultadoEscrita,
+  registrarEnvioNps,
   salvarAcompanhamento,
   salvarCanalMentorado,
   salvarFaturamento,
@@ -807,6 +808,40 @@ describe("escrita do acompanhamento sem sessão (ACP-08, ACP-09, ACP-11)", () =>
     const erro = clienteFalso({ acompanhamento_sem_sessao: falha("permission denied") });
     expect(await salvarAcompanhamento("m1", "2026-10-01", "pendente", null, erro.db)).toEqual({ ok: false, erro: "permission denied" });
     expect(erroNoConsole.mock.calls.at(-1)).toEqual(["[central-elite3d] acompanhamento_sem_sessao", { message: "permission denied" }]);
+  });
+});
+
+describe("registro de envio da pesquisa de sessão (NPS-05, NPS-09, NPS-10)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("NPS-05 e NPS-10: insert em nps_envios com mentorado, sessão e data, e nenhum update, upsert ou delete", async () => {
+    const f = clienteFalso();
+    expect(await registrarEnvioNps("m1", "s1", "2026-12-02", f.db)).toEqual({ ok: true, linhas: 1 });
+    expect(f.pedidos).toEqual([
+      [
+        ["from", "nps_envios"],
+        ["insert", { mentorado_id: "m1", sessao_id: "s1", enviado_em: "2026-12-02" }],
+        ["select", "id"],
+      ],
+    ]);
+  });
+
+  it("NPS-09: chamar de novo para a mesma sessão insere outra linha", async () => {
+    const f = clienteFalso();
+    await registrarEnvioNps("m1", "s1", "2026-11-20", f.db);
+    await registrarEnvioNps("m1", "s1", "2026-12-02", f.db);
+    expect(f.pedidos.map((p) => p[1]?.[0])).toEqual(["insert", "insert"]);
+  });
+
+  it("0 linhas (RLS que recusa) e erro do banco voltam como falha, no console", async () => {
+    const erroNoConsole = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const vazia = clienteFalso({ nps_envios: linhas(0) });
+    expect(await registrarEnvioNps("m1", "s1", "2026-12-02", vazia.db)).toEqual({ ok: false, zeroLinhas: true });
+    const erro = clienteFalso({ nps_envios: falha("permission denied") });
+    expect(await registrarEnvioNps("m1", "s1", "2026-12-02", erro.db)).toEqual({ ok: false, erro: "permission denied" });
+    expect(erroNoConsole.mock.calls.at(-1)).toEqual(["[central-elite3d] nps_envios", { message: "permission denied" }]);
   });
 });
 

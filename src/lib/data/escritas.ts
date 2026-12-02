@@ -208,6 +208,13 @@ export function salvarAcompanhamento(
   );
 }
 
+// Tentativa de envio da pesquisa de sessão (NPS-05, NPS-09, NPS-10): sempre uma linha nova, a tabela
+// é append-only (sem update nem delete). `enviadoEm` é o dia de quem chama (AD-007); o `enviado_por`
+// o banco preenche com auth.uid().
+export function registrarEnvioNps(mentoradoId: string, sessaoId: string, enviadoEm: string, db: SupabaseClient = cliente()): Promise<ResultadoEscrita> {
+  return conferir("nps_envios", db.from("nps_envios").insert({ mentorado_id: mentoradoId, sessao_id: sessaoId, enviado_em: enviadoEm }).select("id"));
+}
+
 // W10 (index.html:3396): a chave é o `mentorado_id`. O `conteudo` chega do sanitizador e o
 // `atualizado_em` é o relógio de quem grava, lido por quem chama: relógio fica fora da porta (AD-007).
 export function salvarNota(mentoradoId: string, conteudo: string, atualizadoEm: string, db: SupabaseClient = cliente()): Promise<ResultadoEscrita> {

@@ -918,11 +918,11 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] Insert com os 3 campos
-- [ ] Nunca `update`/`delete`
-- [ ] Erro → `ok: false`
-- [ ] Gate check passes: Quick
-- [ ] Test count: 962 → 965
+- [x] Insert com os 3 campos
+- [x] Nunca `update`/`delete`
+- [x] Erro → `ok: false`
+- [x] Gate check passes: Quick
+- [x] Test count: 961 → 964
 
 **Tests**: unit
 **Gate**: quick
