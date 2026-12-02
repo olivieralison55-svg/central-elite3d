@@ -1001,10 +1001,10 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] Só `select`/`with`
-- [ ] Coluna `causa` com os 3 valores do design
-- [ ] Gate check passes: Build
-- [ ] Test count: 970 → 970
+- [x] Só `select`/`with`
+- [x] Coluna `causa` com os 3 valores do design
+- [x] Gate check passes: Build
+- [x] Test count: 969 → 969
 
 **Tests**: none
 **Gate**: build
@@ -1030,7 +1030,7 @@ T36 → T37 → T38 → T39
 
 - [ ] Render mostra o texto exato do MRC-03
 - [ ] Gate check passes: Full
-- [ ] Test count: 970 → 971
+- [ ] Test count: 969 → 970
 
 **Tests**: unit (render)
 **Gate**: full
@@ -1058,7 +1058,7 @@ T36 → T37 → T38 → T39
 - [ ] Causa e correção por linha
 - [ ] Correções viram emenda desta spec, não código nesta task
 - [ ] Gate check passes: Build
-- [ ] Test count: 971 → 971
+- [ ] Test count: 970 → 970
 
 **Tests**: none
 **Gate**: build
