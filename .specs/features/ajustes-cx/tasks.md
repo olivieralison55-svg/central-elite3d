@@ -1054,11 +1054,11 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] Cada mentorado divergente com primeiro nome e inicial, sem e-mail
-- [ ] Causa e correção por linha
-- [ ] Correções viram emenda desta spec, não código nesta task
-- [ ] Gate check passes: Build
-- [ ] Test count: 970 → 970
+- [x] Cada mentorado divergente com primeiro nome e inicial, sem e-mail
+- [x] Causa e correção por linha
+- [x] Correções viram emenda desta spec, não código nesta task
+- [x] Gate check passes: Build
+- [x] Test count: 970 → 970
 
 **Tests**: none
 **Gate**: build

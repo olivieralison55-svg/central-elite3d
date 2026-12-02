@@ -283,11 +283,11 @@ de dois indicadores (implementação e marcos) e quer um indicador de engajament
 | ACP-11 | P1: Acompanhamento | Tasks | Done |
 | IMP-01 | P2: Implementação | Tasks | Done |
 | IMP-02 | P2: Implementação | Tasks | Done |
-| IMP-03 | P2: Implementação | Tasks | Pending |
+| IMP-03 | P2: Implementação | Tasks | Done |
 | MRC-01 | P2: Marcos | Tasks | Done |
 | MRC-02 | P2: Marcos | Tasks | Done |
 | MRC-03 | P2: Marcos | Tasks | Done |
-| MRC-04 | P2: Marcos | Tasks | Pending |
+| MRC-04 | P2: Marcos | Tasks | Done |
 | NPS-01 | P1: NPS | Tasks | Done |
 | NPS-02 | P1: NPS | Tasks | Done |
 | NPS-03 | P1: NPS | Tasks | Done |
