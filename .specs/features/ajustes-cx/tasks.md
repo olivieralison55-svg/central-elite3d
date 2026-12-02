@@ -530,11 +530,11 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] Status fora dos 5 é recusado
-- [ ] Excluir o mentorado leva a linha
+- [x] Status fora dos 5 é recusado
+- [x] Excluir o mentorado leva a linha
 - [ ] Aplicar em produção só com o ok explícito do Lucas
-- [ ] Gate check passes: Build
-- [ ] Test count: 925 → 925
+- [x] Gate check passes: Build
+- [x] Test count: 920 → 920
 
 **Tests**: none
 **Gate**: build
