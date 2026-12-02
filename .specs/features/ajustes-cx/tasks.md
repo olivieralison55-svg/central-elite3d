@@ -504,9 +504,9 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] Título, status, data e as três opções com o veredito
-- [ ] Gate check passes: Build
-- [ ] Test count: 920 → 920
+- [x] Título, status, data e as três opções com o veredito
+- [x] Gate check passes: Build
+- [x] Test count: 920 → 920
 
 **Tests**: none
 **Gate**: build
