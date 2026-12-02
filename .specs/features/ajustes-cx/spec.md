@@ -270,7 +270,7 @@ de dois indicadores (implementação e marcos) e quer um indicador de engajament
 | AGD-07 | P1: Exclusão | Tasks | Done |
 | AGD-08 | P1: Exclusão | Tasks | Done |
 | AGD-09 | P1: Exclusão | Tasks | Done |
-| ACP-01 | P1: Acompanhamento | Tasks | Pending |
+| ACP-01 | P1: Acompanhamento | Tasks | Done |
 | ACP-02 | P1: Acompanhamento | Tasks | Pending |
 | ACP-03 | P1: Acompanhamento | Tasks | Pending |
 | ACP-04 | P1: Acompanhamento | Tasks | Pending |

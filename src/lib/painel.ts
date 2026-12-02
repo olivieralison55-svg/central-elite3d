@@ -1,3 +1,4 @@
+import { acompanhamentoDe, type StatusAcompanhamento } from "./acompanhamento";
 import { casaBusca } from "./busca";
 import { INICIO_COBRANCA_NPS, META_ADESAO_EXP, NIVEIS, PRAZO_RESPOSTA_DIAS } from "./constantes";
 import type { Dataset, Faturamento, MarcoDef, Mentorado, Rota, Sessao, SessaoOrfa } from "./data/esquemas";
@@ -68,6 +69,8 @@ export interface Lista<T> {
 export interface Risco {
   mentorado: Mentorado;
   ultima: string | null; // a última 1:1 concluída; null = nunca começou
+  ref: string; // a data que o fez entrar na lista: `ultima`, ou o fechamento de quem nunca começou
+  acompanhamento: { status: StatusAcompanhamento; ultimoContato: string | null }; // ACP-04 e ACP-05
 }
 
 export interface Subida {
@@ -125,7 +128,9 @@ function semSessao30(dados: Dataset, ativos: Mentorado[], hoje: string): Risco[]
     if (sessoes.some((s) => s.status === "Agendada")) return [];
     const ultima = sessoes.flatMap((s) => (s.status === "Concluída" && s.data ? [s.data] : [])).sort().pop() ?? null;
     const ref = ultima ?? mentorado.data_fechamento;
-    return ref && diasDesde(hoje, ref) > 30 ? [{ mentorado, ultima }] : [];
+    if (!ref || diasDesde(hoje, ref) <= 30) return [];
+    const registro = dados.acompanhamentos.find((a) => a.mentorado_id === mentorado.id);
+    return [{ mentorado, ultima, ref, acompanhamento: acompanhamentoDe(registro, ref) }];
   });
 }
 

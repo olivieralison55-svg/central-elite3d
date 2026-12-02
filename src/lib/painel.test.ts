@@ -139,6 +139,34 @@ describe("painel do Dashboard (OPS-01, OPS-05, GER-08)", () => {
     expect(contagem(com({ mentorados, sessoes }), "semSessao")).toBe(2);
   });
 
+  it("ACP-01, ACP-04 e ACP-05: o item traz a referência e o status do registro vigente; registro de outra entrada ou ausente vale Pendente", () => {
+    const mentorados = ["a", "b", "c", "d"].map((id) => mentorado({ id, data_fechamento: dia(-200) }));
+    const sessoes = ["a", "b", "c"].map((id) => sessao({ id: `s-${id}`, mentorado_id: id, data: dia(-40) }));
+    const acompanhamentos = [
+      { mentorado_id: "a", referencia: dia(-40), status: "sem_resposta" as const, ultimo_contato: dia(-5) },
+      // b saiu da lista e voltou: o registro é da entrada anterior.
+      { mentorado_id: "b", referencia: dia(-90), status: "agendado" as const, ultimo_contato: dia(-70) },
+    ];
+    const { itens } = painel(com({ mentorados, sessoes, acompanhamentos }), "admin", HOJE, "").listas.risco;
+    expect(itens.map((r) => [r.mentorado.id, r.ref, r.acompanhamento])).toEqual([
+      ["a", dia(-40), { status: "sem_resposta", ultimoContato: dia(-5) }],
+      ["b", dia(-40), { status: "pendente", ultimoContato: null }],
+      ["c", dia(-40), { status: "pendente", ultimoContato: null }],
+      // d nunca concluiu 1:1: a referência é o fechamento.
+      ["d", dia(-200), { status: "pendente", ultimoContato: null }],
+    ]);
+  });
+
+  it("ACP-05: registro cuja referência é o fechamento vale enquanto o mentorado nunca concluiu 1:1; ao concluir uma, volta Pendente", () => {
+    const mentorados = [mentorado({ id: "a", data_fechamento: dia(-200) })];
+    const acompanhamentos = [{ mentorado_id: "a", referencia: dia(-200), status: "contatado" as const, ultimo_contato: dia(-3) }];
+    const nunca = painel(com({ mentorados, acompanhamentos }), "admin", HOJE, "").listas.risco.itens;
+    expect(nunca.map((r) => r.acompanhamento)).toEqual([{ status: "contatado", ultimoContato: dia(-3) }]);
+    const sessoes = [sessao({ id: "s-a", mentorado_id: "a", data: dia(-40) })];
+    const depois = painel(com({ mentorados, sessoes, acompanhamentos }), "admin", HOJE, "").listas.risco.itens;
+    expect(depois.map((r) => r.acompanhamento)).toEqual([{ status: "pendente", ultimoContato: null }]);
+  });
+
   it("OPS-01: sem subir de marco há +30 dias: contrato assinado; régua na última subida (CONCLUIDO ou passou, pela data ou pelo updated_at), senão o fechamento", () => {
     const rotas = [{ id: "r1", slug: "mkt", nome: "Marketplace", modelo: null, ordem: 1, unidade: "mes" }];
     const marcos = [{ ...datasetDeTeste().marcos[1], id: "k1", rota_id: "r1", nome: "Marco 01" }];
