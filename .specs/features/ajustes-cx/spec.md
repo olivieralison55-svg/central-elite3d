@@ -266,7 +266,7 @@ de dois indicadores (implementação e marcos) e quer um indicador de engajament
 | AGD-03 | P1: Exclusão | Tasks | Pending |
 | AGD-04 | P1: Exclusão | Tasks | Pending |
 | AGD-05 | P1: Exclusão | Tasks | Pending |
-| AGD-06 | P1: Exclusão | Tasks | Pending |
+| AGD-06 | P1: Exclusão | Tasks | Done |
 | AGD-07 | P1: Exclusão | Tasks | Pending |
 | AGD-08 | P1: Exclusão | Tasks | Pending |
 | AGD-09 | P1: Exclusão | Tasks | Pending |

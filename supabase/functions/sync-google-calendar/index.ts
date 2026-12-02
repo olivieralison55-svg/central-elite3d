@@ -238,6 +238,13 @@ Deno.serve(async (req) => {
 
     const agora = new Date();
     const agoraISO = agora.toISOString();
+    /* Eventos de sessoes excluidas pelo operador (AGD-06, AD-014): o sync os pula,
+       senao a sessao voltaria a cada rodada. Falhar em ler a lista derruba a
+       rodada (fail-fast): seguir sem ela recriaria tudo que foi excluido. */
+    const { data: descartadosRows, error: derr } = await supabase.from("sessoes_descartadas").select("google_event_id");
+    if (derr) throw derr;
+    const descartados = new Set<string>((descartadosRows || []).map((r: { google_event_id: string }) => r.google_event_id));
+    let descartadas = 0;
     let criadas = 0, atualizadas = 0, confirmacoesPendentes = 0, semMentor = 0, adotadas = 0;
     // Quantos eventos vieram por cada caminho -- mostra a adocao do e-mail
     // avancando sem precisar consultar o banco.
@@ -246,6 +253,7 @@ Deno.serve(async (req) => {
 
     for (const ev of events) {
       if (ev.status === "cancelled") continue;
+      if (descartados.has(ev.id)) { descartadas++; continue; }
       const summary = ev.summary || "";
       const porConvite = acharMentoradoPorEmail(ev.attendees || [], porEmail);
       const mentorado = porConvite || acharMentoradoPorNome(summary, lista);
@@ -384,7 +392,7 @@ Deno.serve(async (req) => {
         }
       }
     }
-    return new Response(JSON.stringify({ ok: true, tz: TZ, criadas, atualizadas, adotadas, confirmacoesPendentes, semMentor, mentoradoPorEmail: porEmailCount, mentoradoPorNome: porNomeCount, fichasComEmail: porEmail.size, etapasDeduzidas, ignoradas_count: ignoradas.length }), {
+    return new Response(JSON.stringify({ ok: true, tz: TZ, criadas, atualizadas, descartadas, adotadas, confirmacoesPendentes, semMentor, mentoradoPorEmail: porEmailCount, mentoradoPorNome: porNomeCount, fichasComEmail: porEmail.size, etapasDeduzidas, ignoradas_count: ignoradas.length }), {
       headers: { "Content-Type": "application/json" },
     });
   } catch (e) {

@@ -447,11 +447,11 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] Evento descartado não cria nem atualiza sessão
-- [ ] Falha na consulta derruba a rodada com erro
-- [ ] `deno check` sem erro; invocação manual devolve `descartadas`
-- [ ] Gate check passes: Build
-- [ ] Test count: 916 → 916
+- [x] Evento descartado não cria nem atualiza sessão
+- [x] Falha na consulta derruba a rodada com erro
+- [ ] `deno check` sem erro; invocação manual devolve `descartadas` (`deno check --node-modules-dir=none` sem erro; a invocação manual exige deploy, pendente do ok do Lucas)
+- [x] Gate check passes: Build
+- [x] Test count: 916 → 916
 
 **Tests**: none
 **Gate**: build
