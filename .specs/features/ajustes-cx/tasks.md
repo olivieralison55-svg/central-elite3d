@@ -113,12 +113,12 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] Nome e definição do CHECK de `situacao` (ou "não existe") anotados
-- [ ] Corpo do trigger anotado, com o veredito: `migrado` sai `cancelado = false` sem mudar o trigger, ou não
-- [ ] Policies de `delete` de `sessoes` anotadas, com o veredito para `admin`
-- [ ] Nenhuma escrita em produção
-- [ ] Gate check passes: Build
-- [ ] Test count: 895 → 895
+- [x] Nome e definição do CHECK de `situacao` (ou "não existe") anotados
+- [x] Corpo do trigger anotado, com o veredito: `migrado` sai `cancelado = false` sem mudar o trigger, ou não
+- [x] Policies de `delete` de `sessoes` anotadas, com o veredito para `admin`
+- [x] Nenhuma escrita em produção
+- [x] Gate check passes: Build
+- [x] Test count: 895 → 895
 
 **Tests**: none
 **Gate**: build

@@ -225,6 +225,16 @@ nps_envios: z.object({
 | `nps_respostas` sem `sessao_id` | `src/lib/data/esquemas.ts:238` | Resposta a uma sessão antiga, dada depois de uma nova, encerra a pendência da nova | Mantém o vínculo de hoje (assumption da spec); `sessao_id` na resposta é outra feature |
 | `dashboard.tsx` com 22 KB e várias listas | `src/components/modules/dashboard/dashboard.tsx` | Mais colunas deixam o arquivo maior | A seção de engajamento vai para `engajamento.tsx`; as colunas novas são células pequenas |
 
+### Leitura em produção (T1, 2026-12-02, só `select`)
+
+Projeto `matgynpiscyoshnjzolo`, via Management API. Nenhuma escrita.
+
+- **CHECK de `situacao`**: existe, `mentorados_situacao_check`, definição `CHECK ((situacao = ANY (ARRAY['ativo'::text, 'pausado'::text, 'cancelado'::text])))`. É o único CHECK da tabela `mentorados`. A T2 derruba esse nome e cria o de 4 valores.
+- **Trigger `trg_sync_cancelado_situacao`** (`BEFORE INSERT OR UPDATE`, função `sync_cancelado_situacao()`): mapeia `cancelado` por igualdade (`new.cancelado := (new.situacao = 'cancelado')` quando a situação muda ou no insert com situação diferente de `ativo`). Limpa `pausado_em` e `retorno_previsto` quando `situacao <> 'pausado'`.
+  - Veredito: `migrado` sai com `cancelado = false` **sem mudar o trigger**. A T2 não reescreve a função.
+- **Policies de `sessoes`**: `sessoes_admin_all` (`ALL`, `get_my_role() = 'admin'`, com `with_check` igual), `sessoes_diretoria_select`, `sessoes_mentor_select` e `sessoes_mentor_update`. `get_my_role()` é `security definer` e lê `profiles`.
+  - Veredito: `admin` tem `delete` em `sessoes`; `diretoria` e `mentor` não têm policy de `delete`. A rpc `security invoker` da T11 funciona para `admin` e é recusada para os outros, como o AGD-04 pede.
+
 ---
 
 ## Tech Decisions
