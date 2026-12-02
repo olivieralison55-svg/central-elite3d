@@ -142,12 +142,12 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] `situacao in ('ativo','pausado','cancelado','migrado')`
-- [ ] `situacao = 'migrado'` com plano nulo, `''` ou `'  '` é recusado; com `'Vitalício'` passa
-- [ ] Idempotente (roda duas vezes sem erro)
+- [x] `situacao in ('ativo','pausado','cancelado','migrado')`
+- [x] `situacao = 'migrado'` com plano nulo, `''` ou `'  '` é recusado; com `'Vitalício'` passa
+- [x] Idempotente (roda duas vezes sem erro)
 - [ ] Aplicar em produção só com o ok explícito do Lucas
-- [ ] Gate check passes: Build
-- [ ] Test count: 895 → 895
+- [x] Gate check passes: Build
+- [x] Test count: 895 → 895
 
 **Tests**: none
 **Gate**: build
