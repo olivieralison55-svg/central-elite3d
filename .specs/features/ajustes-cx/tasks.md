@@ -831,13 +831,13 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] Sem tentativa → `pendente_envio`, 0 tentativas
-- [ ] Tentativa com 0 e 9 dias → `aguardando`; com 10 dias → `recontatar`
-- [ ] Segunda tentativa recomeça a contagem
-- [ ] Tentativa de outra sessão não conta
-- [ ] Mensagem usa o primeiro nome, etapa, mentor e link; nulos não viram "null"
-- [ ] Gate check passes: Quick
-- [ ] Test count: 946 → 955
+- [x] Sem tentativa → `pendente_envio`, 0 tentativas
+- [x] Tentativa com 0 e 9 dias → `aguardando`; com 10 dias → `recontatar`
+- [x] Segunda tentativa recomeça a contagem
+- [x] Tentativa de outra sessão não conta
+- [x] Mensagem usa o primeiro nome, etapa, mentor e link; nulos não viram "null"
+- [x] Gate check passes: Quick
+- [x] Test count: 945 → 954
 
 **Tests**: unit
 **Gate**: quick
