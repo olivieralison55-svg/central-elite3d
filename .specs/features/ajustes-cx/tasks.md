@@ -389,13 +389,13 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] Sessão com `google_event_id`: some e o evento entra na tabela
-- [ ] Sem `google_event_id`: some e nada entra
-- [ ] Sessão inexistente ou recusada: exceção e nenhum descarte
-- [ ] Descartar o mesmo evento duas vezes não duplica (`on conflict do nothing`)
+- [x] Sessão com `google_event_id`: some e o evento entra na tabela
+- [x] Sem `google_event_id`: some e nada entra
+- [x] Sessão inexistente ou recusada: exceção e nenhum descarte
+- [x] Descartar o mesmo evento duas vezes não duplica (`on conflict do nothing`)
 - [ ] Aplicar em produção só com o ok explícito do Lucas
-- [ ] Gate check passes: Build
-- [ ] Test count: 917 → 917
+- [x] Gate check passes: Build
+- [x] Test count: 915 → 915
 
 **Tests**: none
 **Gate**: build
