@@ -475,12 +475,12 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] `admin` vê a coluna; `diretoria` e `mentor` não
-- [ ] Blocos agendadas e concluídas sem a coluna
-- [ ] Clicar abre o diálogo e não chama a escrita; confirmar chama com o id da linha
-- [ ] Erro: a linha fica e o toast aparece
-- [ ] Gate check passes: Full
-- [ ] Test count: 920 → 925
+- [x] `admin` vê a coluna; `diretoria` e `mentor` não
+- [x] Blocos agendadas e concluídas sem a coluna
+- [x] Clicar abre o diálogo e não chama a escrita; confirmar chama com o id da linha
+- [x] Erro: a linha fica e o toast aparece
+- [x] Gate check passes: Full
+- [x] Test count: 916 → 920
 
 **Tests**: unit (render)
 **Gate**: full
@@ -506,7 +506,7 @@ T36 → T37 → T38 → T39
 
 - [ ] Título, status, data e as três opções com o veredito
 - [ ] Gate check passes: Build
-- [ ] Test count: 925 → 925
+- [ ] Test count: 920 → 920
 
 **Tests**: none
 **Gate**: build

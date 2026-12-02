@@ -1,15 +1,23 @@
 import type { ComponentProps, ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { UI_INICIAL, type Ui, UiContexto } from "@/components/shell/contexto";
+import { DadosContexto, UI_INICIAL, type Ui, UiContexto } from "@/components/shell/contexto";
 import EmptyState from "@/components/ui/empty-state";
 import type { Dataset, Sessao } from "@/lib/data/esquemas";
+import type { ResultadoEscrita } from "@/lib/data/escritas";
 import type { Papel } from "@/lib/papeis";
 import { datasetDeTeste } from "@/test/fixtures";
 import { renderTela } from "@/test/render";
 
 import Sessoes from "./sessoes";
+
+const toastErro = vi.hoisted(() => vi.fn());
+const toastSucesso = vi.hoisted(() => vi.fn());
+vi.mock("react-hot-toast", () => ({ default: { error: toastErro, success: toastSucesso } }));
+vi.mock("@/lib/data/auth", () => ({ usuarioDaSessao: () => Promise.resolve("usuario-admin") }));
+const apagar = vi.hoisted(() => vi.fn<(id: string) => Promise<ResultadoEscrita>>());
+vi.mock("@/lib/data/escritas", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/data/escritas")>()), delSessao: apagar }));
 
 // Os falsos anotam as props de Button, Select, SearchInput, SegmentedControl e SortHeader e
 // desenham o de verdade: o teste chama o handler anotado, que não vai para o HTML.
@@ -91,22 +99,28 @@ vi.mock("react", async (importOriginal) => {
 vi.mock("@/components/ui/dialog", async () => {
   const { createElement } = await import("react");
   return {
-    default: (props: { open: boolean; onClose(): void; title?: ReactNode; children: ReactNode }) => {
+    default: (props: { open: boolean; onClose(): void; title?: ReactNode; children: ReactNode; footer?: ReactNode }) => {
       vistos.push({ tipo: "dialog", props: { ...props } });
-      return props.open ? createElement("dialog-falso", { "data-titulo": props.title }, props.children) : null;
+      return props.open ? createElement("dialog-falso", { "data-titulo": props.title }, props.children, props.footer) : null;
     },
   };
 });
 
 // `manter` re-renderiza com o estado do render anterior; sem ele, a tela começa do zero.
-function tela(papel: Papel, { dados = datasetDeTeste(), ui = {}, manter = false }: { dados?: Dataset; ui?: Partial<Ui>; manter?: boolean } = {}) {
+function tela(papel: Papel, { dados = datasetDeTeste(), ui = {}, manter = false, recarregar }: { dados?: Dataset; ui?: Partial<Ui>; manter?: boolean; recarregar?: () => Promise<void> } = {}) {
   const mudancas: Array<Partial<Ui>> = [];
   vistos.length = 0;
   estado.proximo = 0;
   if (!manter) estado.valores.length = 0;
   const html = renderTela(
     <UiContexto.Provider value={{ ui: { ...UI_INICIAL, ...ui }, mudar: (parcial) => mudancas.push(parcial) }}>
-      <Sessoes />
+      {recarregar ? (
+        <DadosContexto.Provider value={{ dados, erros: {}, recarregando: false, recarregar }}>
+          <Sessoes />
+        </DadosContexto.Provider>
+      ) : (
+        <Sessoes />
+      )}
     </UiContexto.Provider>,
     { papel, dados },
   );
@@ -127,6 +141,7 @@ const secao = (html: string, rotulo: string) => {
 };
 // [título, contagem] de cada bloco (Section do DS) de uma seção.
 const blocos = (html: string) => [...html.matchAll(/<header[^>]*><span[^>]*>([^<]*)(?:<span[^>]*>(\d+)<\/span>)?<\/span><\/header>/g)].map((m) => [m[1], m[2] === undefined ? null : Number(m[2])]);
+const rotulo = (p: Record<string, unknown>) => (Array.isArray(p.children) ? p.children.filter((c) => typeof c === "string").join("") : p.children);
 const filtro = (campos: Partial<Ui["filtro"]>) => ({ filtro: { ...UI_INICIAL.filtro, ...campos } });
 
 const sessao = (campos: Partial<Sessao> & { id: string }): Sessao => ({
@@ -288,5 +303,57 @@ describe("tela Sessões (NAV-10, OPS-07, OPS-09, OPS-10, SEC-05)", () => {
     const semGrupo = (papel: Papel) => tela(papel, { dados: { ...datasetDeTeste(), sessoes: ALERTAS } }).html;
     expect(semGrupo("admin")).toContain(renderToStaticMarkup(<EmptyState title={'Nenhum encontro registrado — use "+ Sessão em grupo".'} />));
     expect(semGrupo("mentor")).toContain(renderToStaticMarkup(<EmptyState title="Nenhum encontro registrado." />));
+  });
+  it("AGD-01 e AGD-02: 'Excluir' só nas linhas de Aguardando confirmação e só com a capacidade; Agendadas, Concluídas e Bloqueadas sem a coluna", () => {
+    const individuais = secao(tela("admin").html, "Sessões 1:1 com mentores");
+    const aguardando = individuais.slice(individuais.indexOf("Aguardando confirmação"), individuais.indexOf("Agendadas"));
+    expect(aguardando).toMatch(/<button[^>]*data-escrita="W05"[^>]*aria-label="Excluir a sessão Diagnóstico de Negócio de Bruno Dias"[^>]*>Excluir<\/button>/);
+    expect(aguardando).toMatch(/<th[^>]*>(?:(?!<\/th>).)*>Excluir<\/span>(?:(?!<\/th>).)*<\/th>/);
+    expect(individuais.slice(individuais.indexOf("Agendadas"))).not.toContain("Excluir");
+    for (const papel of ["diretoria", "mentor"] as const) {
+      expect(tela(papel).html, papel).not.toContain("Excluir");
+    }
+  });
+
+  it("AGD-03: clicar abre o diálogo com o mentorado, a etapa e a data, e não chama a escrita", async () => {
+    apagar.mockReset();
+    const fechada = tela("admin");
+    expect(fechada.html).not.toContain("dialog-falso");
+    chamar(prop(fechada.vistos, "button", (p) => p["aria-label"] === "Excluir a sessão Diagnóstico de Negócio de Bruno Dias", "onClick"));
+    const aberta = tela("admin", { manter: true });
+    expect(aberta.html).toContain('<dialog-falso data-titulo="Excluir sessão">');
+    expect(aberta.html).toContain("Excluir a sessão Diagnóstico de Negócio de Bruno Dias, de 01/04/2026?");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(apagar).not.toHaveBeenCalled();
+  });
+
+  it("AGD-04 e AGD-05: confirmar chama a escrita com o id da linha, avisa, recarrega os dados e fecha o diálogo", async () => {
+    apagar.mockReset();
+    toastSucesso.mockClear();
+    apagar.mockResolvedValue({ ok: true, linhas: 1 });
+    const recarregar = vi.fn(() => Promise.resolve());
+    chamar(prop(tela("admin", { recarregar }).vistos, "button", (p) => p["aria-label"] === "Excluir a sessão Diagnóstico de Negócio de Bruno Dias", "onClick"));
+    const aberta = tela("admin", { manter: true, recarregar });
+    chamar(prop(aberta.vistos, "button", (p) => rotulo(p) === "Excluir sessão", "onClick"));
+    await vi.waitFor(() => expect(recarregar).toHaveBeenCalledTimes(1));
+    expect(apagar.mock.calls).toEqual([["s3"]]);
+    expect(toastSucesso.mock.calls).toEqual([["Sessão excluída"]]);
+    expect(tela("admin", { manter: true, recarregar }).html).not.toContain("dialog-falso");
+  });
+
+  it("AGD-08: com a escrita recusada, o toast de erro aparece, nada recarrega e a linha fica", async () => {
+    apagar.mockReset();
+    toastErro.mockClear();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    apagar.mockResolvedValue({ ok: false, erro: "sessão s3 não pôde ser excluída" });
+    const recarregar = vi.fn(() => Promise.resolve());
+    chamar(prop(tela("admin", { recarregar }).vistos, "button", (p) => p["aria-label"] === "Excluir a sessão Diagnóstico de Negócio de Bruno Dias", "onClick"));
+    const aberta = tela("admin", { manter: true, recarregar });
+    chamar(prop(aberta.vistos, "button", (p) => rotulo(p) === "Excluir sessão", "onClick"));
+    await vi.waitFor(() => expect(toastErro).toHaveBeenCalledTimes(1));
+    expect(recarregar).not.toHaveBeenCalled();
+    const depois = tela("admin", { manter: true, recarregar }).html;
+    expect(blocos(secao(depois, "Sessões 1:1 com mentores"))[0]).toEqual(["Aguardando confirmação", 1]);
+    expect(depois).toContain("Bruno Dias");
   });
 });
