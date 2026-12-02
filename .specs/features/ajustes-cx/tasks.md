@@ -861,11 +861,11 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] Número BR → `https://wa.me/55…?text=…` com acentos codificados
-- [ ] Link https gravado → o próprio link
-- [ ] Texto qualquer → `null`
-- [ ] Gate check passes: Quick
-- [ ] Test count: 955 → 958
+- [x] Número BR → `https://wa.me/55…?text=…` com acentos codificados
+- [x] Link https gravado → o próprio link
+- [x] Texto qualquer → `null`
+- [x] Gate check passes: Quick
+- [x] Test count: 954 → 957
 
 **Tests**: unit
 **Gate**: quick
