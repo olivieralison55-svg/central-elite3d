@@ -3,43 +3,61 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 3,
+  "next_id": 6,
   "lessons": [
     {
-      "id": "L-001",
-      "key": "surviving_mutant::when a failed read must show an error test it with the failed relation returning zero rows a fixture that keeps rows populated lets error only if data exists survive",
-      "text": "When a failed read must show an error, test it with the failed relation returning zero rows: a fixture that keeps rows populated lets 'error only if data exists' survive.",
+      "id": "L-003",
+      "key": "surviving_mutant::assert each new table cell by its exact value in its own row using fixture values that no other column of that row shares",
+      "text": "Assert each new table cell by its exact value in its own row, using fixture values that no other column of that row shares",
       "signal": "surviving_mutant",
-      "scope": "src/components/modules",
+      "scope": "components",
       "status": "candidate",
       "features": [
-        "migracao-nextjs"
+        "ajustes-cx"
       ],
       "recurrence": 1,
       "harmful": 0,
       "evidence": [
-        "sensor9 m8 src/components/modules/financeiro/financeiro.tsx:280 (src/components/modules)"
+        "M10,M11 src/components/modules/dashboard/dashboard.tsx:459-460 (components)"
       ],
-      "created": "2026-10-15T11:17:13Z",
-      "last_seen": "2026-10-15T11:17:13Z"
+      "created": "2026-12-02T14:10:35Z",
+      "last_seen": "2026-12-02T14:10:35Z"
     },
     {
-      "id": "L-002",
-      "key": "gate_fail::keep tasks md test count lines equal to the measured count of each task commit estimates left in place fail g1 2 and the final count check at verification",
-      "text": "Keep tasks.md Test count lines equal to the measured count of each task commit; estimates left in place fail G1.2 and the final-count check at verification.",
-      "signal": "gate_fail",
-      "scope": ".specs",
+      "id": "L-004",
+      "key": "ac_gap::every displayed value an ac names needs an exact value render assertion not only the pure function that computes it",
+      "text": "Every displayed value an AC names needs an exact-value render assertion, not only the pure function that computes it",
+      "signal": "ac_gap",
+      "scope": "components",
       "status": "candidate",
       "features": [
-        "migracao-nextjs"
+        "ajustes-cx"
       ],
       "recurrence": 1,
       "harmful": 0,
       "evidence": [
-        "validation.md Fix 1 (G1.2) (.specs)"
+        "NPS-10 src/components/modules/dashboard/dashboard.test.tsx:443 (components)"
       ],
-      "created": "2026-10-15T11:17:13Z",
-      "last_seen": "2026-10-15T11:17:13Z"
+      "created": "2026-12-02T14:10:35Z",
+      "last_seen": "2026-12-02T14:10:35Z"
+    },
+    {
+      "id": "L-005",
+      "key": "ac_gap::a diagnostic query must return the population the ac names filter to the subset in a separate column not a where",
+      "text": "A diagnostic query must return the population the AC names; filter to the subset in a separate column, not a WHERE",
+      "signal": "ac_gap",
+      "scope": "scripts/diagnostico",
+      "status": "candidate",
+      "features": [
+        "ajustes-cx"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "MRC-01 scripts/diagnostico/marcos.sql:37 (scripts/diagnostico)"
+      ],
+      "created": "2026-12-02T14:10:36Z",
+      "last_seen": "2026-12-02T14:10:36Z"
     }
   ]
 }
