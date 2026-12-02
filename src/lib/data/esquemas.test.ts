@@ -255,6 +255,7 @@ const LINHAS = {
   },
   validacao_eventos: { id: "e1", validacao_id: "v1", tipo: "estado:enviado", detalhe: "detalhe", criado_em: "2026-11-03T12:00:00Z" },
   acompanhamento_sem_sessao: { mentorado_id: "m1", referencia: "2026-10-01", status: "contatado", ultimo_contato: "2026-11-10" },
+  nps_envios: { id: "n1", mentorado_id: "m1", sessao_id: "s1", enviado_em: "2026-11-20" },
 } satisfies Record<NomeRelacao, Record<string, unknown>>;
 
 // NOT NULL provado: nas migrations de supabase/migrations/ (e nas funções que elas criam), ou a
@@ -292,6 +293,7 @@ const NAO_NULO: Record<NomeRelacao, string[]> = {
   validacao_lojas: ["id", "validacao_id", "marketplace", "loja_nome", "periodo_inicio", "periodo_fim", "vendas", "pedidos", "cancelamentos", "devolucoes", "reembolsos", "elegivel"],
   validacao_eventos: ["id", "validacao_id", "tipo", "criado_em"],
   acompanhamento_sem_sessao: ["mentorado_id", "referencia", "status"],
+  nps_envios: ["id", "mentorado_id", "sessao_id", "enviado_em"],
 };
 
 const RELACOES = Object.keys(LINHAS) as NomeRelacao[];
@@ -335,6 +337,7 @@ describe("schemas das leituras R01–R23 (DATA-02, DATA-03, EDGE-05, GER-06)", (
       "validacao_lojas",
       "validacao_eventos",
       "acompanhamento_sem_sessao",
+      "nps_envios",
     ]);
   });
 
@@ -420,6 +423,18 @@ describe("schemas das leituras R01–R23 (DATA-02, DATA-03, EDGE-05, GER-06)", (
     const erro = vi.spyOn(console, "error").mockImplementation(() => {});
     const lido = validarLinhas("acompanhamento_sem_sessao", ESQUEMAS.acompanhamento_sem_sessao, [{ ...LINHAS.acompanhamento_sem_sessao, status: "Contato realizado" }]);
     expect(lido).toEqual({ ok: false, erro: "acompanhamento_sem_sessao: schema mismatch" });
+    erro.mockRestore();
+  });
+
+  it("NPS-10: a tentativa de envio válida passa pelo schema", () => {
+    expect(ESQUEMAS.nps_envios.parse(LINHAS.nps_envios)).toEqual(LINHAS.nps_envios);
+  });
+
+  it("NPS-12: tentativa sem sessao_id é descartada pelo validarLinhas", () => {
+    const erro = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { sessao_id: _fora, ...semSessao } = LINHAS.nps_envios;
+    const lido = validarLinhas("nps_envios", ESQUEMAS.nps_envios, [semSessao]);
+    expect(lido).toEqual({ ok: false, erro: "nps_envios: schema mismatch" });
     erro.mockRestore();
   });
 

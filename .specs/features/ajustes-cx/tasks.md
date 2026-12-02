@@ -753,9 +753,9 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] Linha válida passa; sem `sessao_id` é descartada
-- [ ] Gate check passes: Quick
-- [ ] Test count: 941 → 943
+- [x] Linha válida passa; sem `sessao_id` é descartada
+- [x] Gate check passes: Quick
+- [x] Test count: 941 → 943
 
 **Tests**: unit
 **Gate**: quick

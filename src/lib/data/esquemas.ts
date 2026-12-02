@@ -337,6 +337,13 @@ export const ESQUEMAS = {
     status: z.enum(["pendente", "contatado", "sem_resposta", "aguardando", "agendado"]),
     ultimo_contato: z.string().nullable(),
   }),
+  // 20261124d_nps_envios.sql: cada tentativa de envio da pesquisa de uma sessão (append-only).
+  nps_envios: z.object({
+    id: z.string(),
+    mentorado_id: z.string(),
+    sessao_id: z.string(),
+    enviado_em: z.string(),
+  }),
 };
 
 type Linha<R extends keyof typeof ESQUEMAS> = z.infer<(typeof ESQUEMAS)[R]>;
@@ -372,6 +379,7 @@ export type Validacao = Linha<"validacao_faturamento">;
 export type ValidacaoLoja = Linha<"validacao_lojas">;
 export type ValidacaoEvento = Linha<"validacao_eventos">;
 export type Acompanhamento = Linha<"acompanhamento_sem_sessao">;
+export type NpsEnvio = Linha<"nps_envios">;
 
 // R02–R22: as relações da carga, que nomeiam o erro de cada uma.
 export type Relacao =
@@ -402,7 +410,8 @@ export type Relacao =
   | "validacao_faturamento"
   | "validacao_lojas"
   | "validacao_eventos"
-  | "acompanhamento_sem_sessao";
+  | "acompanhamento_sem_sessao"
+  | "nps_envios";
 
 export type ErrosDeCarga = Partial<Record<Relacao, string>>;
 
@@ -433,5 +442,6 @@ export interface Dataset {
   validacaoLojas: ValidacaoLoja[];
   validacaoEventos: ValidacaoEvento[];
   acompanhamentos: Acompanhamento[]; // sem sessão há +30 dias
+  npsEnvios: NpsEnvio[]; // tentativas de envio da pesquisa de sessão
   mentores: string[]; // os mentores do cadastro, que recebem sessões novas (AD-013)
 }
