@@ -611,13 +611,13 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] `STATUS_ACOMPANHAMENTO` tem os 5 na ordem: Pendente de contato, Contato realizado, Sem resposta, Aguardando agendamento, Agendado
-- [ ] Sem registro → pendente e `null`
-- [ ] Registro de outra `referencia` → pendente e `null`
-- [ ] Mesma `referencia` → o status e a data gravados
-- [ ] "Contato realizado" → hoje, mesmo com data anterior; qualquer outro status → mantém a data
-- [ ] Gate check passes: Quick
-- [ ] Test count: 928 → 936
+- [x] `STATUS_ACOMPANHAMENTO` tem os 5 na ordem: Pendente de contato, Contato realizado, Sem resposta, Aguardando agendamento, Agendado
+- [x] Sem registro → pendente e `null`
+- [x] Registro de outra `referencia` → pendente e `null`
+- [x] Mesma `referencia` → o status e a data gravados
+- [x] "Contato realizado" → hoje, mesmo com data anterior; qualquer outro status → mantém a data
+- [x] Gate check passes: Quick
+- [x] Test count: 923 → 931
 
 **Tests**: unit
 **Gate**: quick
