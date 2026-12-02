@@ -286,7 +286,7 @@ de dois indicadores (implementação e marcos) e quer um indicador de engajament
 | IMP-03 | P2: Implementação | Tasks | Pending |
 | MRC-01 | P2: Marcos | Tasks | Done |
 | MRC-02 | P2: Marcos | Tasks | Done |
-| MRC-03 | P2: Marcos | Tasks | Pending |
+| MRC-03 | P2: Marcos | Tasks | Done |
 | MRC-04 | P2: Marcos | Tasks | Pending |
 | NPS-01 | P1: NPS | Tasks | Done |
 | NPS-02 | P1: NPS | Tasks | Done |

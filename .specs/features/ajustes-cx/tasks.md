@@ -1028,9 +1028,9 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] Render mostra o texto exato do MRC-03
-- [ ] Gate check passes: Full
-- [ ] Test count: 969 → 970
+- [x] Render mostra o texto exato do MRC-03
+- [x] Gate check passes: Full
+- [x] Test count: 969 → 970
 
 **Tests**: unit (render)
 **Gate**: full

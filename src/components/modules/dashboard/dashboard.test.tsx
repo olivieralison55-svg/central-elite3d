@@ -228,6 +228,11 @@ describe("Dashboard e Acompanhamento (OPS-01, OPS-04, OPS-10, NAV-10, GER-08, UI
     expect(html).toContain("1 pausado(s) · 0 cancelado(s) · 1 migrado(s)");
   });
 
+  it("MRC-03: a lista 'Sem subir de marco' diz a regra: marco concluído, data do marco, última gravação, fechamento", () => {
+    const { html } = tela(<Dashboard modo="completo" />, "admin");
+    expect(html).toContain("Subida é marco concluído. A data é a do marco; sem data, a da última gravação; quem nunca subiu conta do fechamento.");
+  });
+
   it("OPS-04: sem escolha a matriz abre no mês mais recente com reunião; o seletor grava o mês escolhido e a matriz segue o mês", () => {
     const padrao = tela(<Dashboard modo="completo" />, "admin");
     const seletor = padrao.vistos.find((v) => v.tipo === "select" && v.props.id === "mes-matriz")?.props;

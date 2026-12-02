@@ -425,7 +425,7 @@ function Listas({ listas }: { listas: Painel["listas"] }) {
       <ListaAtencao
         id="sem-subida"
         titulo={`Sem subir de marco há +30 dias · ${semSubida.total}`}
-        dica="Contrato assinado. Conta da última subida de marco; quem nunca subiu, do fechamento."
+        dica="Subida é marco concluído. A data é a do marco; sem data, a da última gravação; quem nunca subiu conta do fechamento."
         total={semSubida.total}
         vazio={`Nenhum dos ${semSubida.total} mentorados sem subir de marco casa com a busca.`}
         itens={semSubida.itens}
