@@ -240,6 +240,43 @@ describe("painel do Dashboard (OPS-01, OPS-05, GER-08)", () => {
     ]);
   });
 
+  describe("tentativas de envio da pesquisa de sessão (NPS-05 a NPS-08, NPS-11, NPS-12)", () => {
+    const hoje = "2026-10-30";
+    // m1 tem a 1:1 n1 (28/10) pendente; m2 e os demais não têm sessão no período.
+    const base = () => [...datasetDeTeste().sessoes, sessao({ id: "n1", etapa: "Checkup 2", ordem: 4, data: "2026-10-28", hora: "10:00:00" })];
+    const envio = (sessao_id: string, enviado_em: string) => ({ id: `e-${sessao_id}-${enviado_em}`, mentorado_id: "m1", sessao_id, enviado_em });
+    const npsDe = (npsEnvios: Dataset["npsEnvios"], extra: Partial<Dataset> = {}) => {
+      const resultado = painel(com({ sessoes: base(), npsEnvios, ...extra }), "admin", hoje, "");
+      return { itens: resultado.listas.npsPend.itens, total: resultado.listas.npsPend.total, contagem: resultado.atencao.find((i) => i.chave === "npsSessao")?.contagem };
+    };
+
+    it("NPS-11: sem tentativa a linha fica como pendente de envio, com 0 tentativas", () => {
+      const { itens, contagem } = npsDe([]);
+      expect(itens.map((x) => [x.sessao.id, x.estado, x.tentativas, x.ultimo])).toEqual([["n1", "pendente_envio", 0, null]]);
+      expect(contagem).toBe(1);
+    });
+
+    it("NPS-06 e NPS-12: tentativa de 3 dias tira a linha da lista, do total e do contador; tentativa de outra sessão não esconde", () => {
+      const escondida = npsDe([envio("n1", "2026-10-27")]);
+      expect([escondida.itens, escondida.total, escondida.contagem]).toEqual([[], 0, 0]);
+      const deOutra = npsDe([envio("n0", "2026-10-29")]);
+      expect(deOutra.itens.map((x) => x.estado)).toEqual(["pendente_envio"]);
+    });
+
+    it("NPS-07: tentativa de 10 dias sem resposta volta como recontatar, com tentativas e última data, e conta", () => {
+      const { itens, contagem } = npsDe([envio("n1", "2026-10-20")]);
+      expect(itens.map((x) => [x.estado, x.tentativas, x.ultimo])).toEqual([["recontatar", 1, "2026-10-20"]]);
+      expect(contagem).toBe(1);
+    });
+
+    it("NPS-08: resposta a partir do dia da sessão encerra a pendência, qualquer que seja a idade da tentativa", () => {
+      const resposta = { ...datasetDeTeste().nps[0], id: "r1", mentorado_id: "m1", respondido_em: "2026-10-29T12:00:00Z" };
+      for (const envios of [[envio("n1", "2026-10-20")], [envio("n1", "2026-10-27")], []]) {
+        expect(npsDe(envios, { nps: [resposta] }).itens).toEqual([]);
+      }
+    });
+  });
+
   it("OPS-01 e OPS-10: os contadores, os números e os totais das listas ignoram a busca; só as listas recortam", () => {
     const sem = painel(datasetDeTeste(), "admin", HOJE, "");
     const busca = painel(datasetDeTeste(), "admin", HOJE, "bruno");

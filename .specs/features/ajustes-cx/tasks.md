@@ -889,12 +889,12 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] Regra de pendência atual intacta (testes existentes)
-- [ ] Tentativa de 3 dias: fora da lista e do `npsSessao`
-- [ ] Tentativa de 10 dias sem resposta: volta como `recontatar`
-- [ ] Resposta depois da tentativa: fora
-- [ ] Gate check passes: Quick
-- [ ] Test count: 958 → 962
+- [x] Regra de pendência atual intacta (testes existentes)
+- [x] Tentativa de 3 dias: fora da lista e do `npsSessao`
+- [x] Tentativa de 10 dias sem resposta: volta como `recontatar`
+- [x] Resposta depois da tentativa: fora
+- [x] Gate check passes: Quick
+- [x] Test count: 957 → 961
 
 **Tests**: unit
 **Gate**: quick

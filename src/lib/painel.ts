@@ -5,6 +5,7 @@ import type { Dataset, Faturamento, MarcoDef, Mentorado, Rota, Sessao, SessaoOrf
 import { diaSP } from "./datas";
 import { cobrancasOrfas, parcelaVencida } from "./financeiro";
 import { ehAtivo, nomeDe, situacaoDe } from "./mentorados";
+import { estadoEnvio } from "./nps";
 import { type Papel, pode } from "./papeis";
 import { agruparGrupo, eh1a1, type Encontro, ehGrupo, implementacaoDe, plantoesDe, sessoes1a1De } from "./sessoes";
 
@@ -82,6 +83,12 @@ export interface Subida {
   rota: Rota | null;
 }
 
+// Uma linha da lista "Pesquisa de satisfação pendente": a sessão e o estado do envio dela (NPS-06, NPS-11).
+export interface PendenciaNps extends ReturnType<typeof estadoEnvio> {
+  mentorado: Mentorado;
+  sessao: Sessao;
+}
+
 export interface Proxima {
   chave: string;
   data: string;
@@ -116,7 +123,7 @@ export interface Painel {
     risco: Lista<Risco>;
     semImplementacao: Lista<{ mentorado: Mentorado; plantoes: number }>;
     semSubida: Lista<Subida>;
-    npsPend: Lista<{ mentorado: Mentorado; sessao: Sessao }>;
+    npsPend: Lista<PendenciaNps>;
   };
 }
 
@@ -160,7 +167,8 @@ function semSubida30(dados: Dataset, ativos: Mentorado[], hoje: string): Subida[
 }
 
 // As pesquisas desde INICIO_COBRANCA_NPS, de sessão realizada há PRAZO_RESPOSTA_DIAS ou mais. A da
-// sessão está pendente sem resposta vinculada à ficha do dia da sessão em diante; a de Experiência
+// sessão está pendente sem resposta vinculada à ficha do dia da sessão em diante, e fora do prazo
+// de espera de uma tentativa de envio (estadoEnvio); a de Experiência
 // é anônima: só o totalizador, nunca o nome de quem falta.
 function pesquisas(dados: Dataset, ativos: Mentorado[], hoje: string) {
   const limite = new Date(Date.parse(`${hoje}T12:00:00Z`) - PRAZO_RESPOSTA_DIAS * DIA_MS).toISOString().slice(0, 10);
@@ -173,7 +181,10 @@ function pesquisas(dados: Dataset, ativos: Mentorado[], hoje: string) {
     if (!sessao?.data) return [];
     const dia = sessao.data;
     const respondeu = dados.nps.some((r) => r.mentorado_id === mentorado.id && r.respondido_em !== null && diaSP(r.respondido_em) >= dia);
-    return respondeu ? [] : [{ mentorado, sessao }];
+    if (respondeu) return [];
+    // A tentativa de envio é da sessão: 0 a 9 dias depois, a linha some (NPS-06); 10 ou mais, volta (NPS-07).
+    const envio = estadoEnvio(dados.npsEnvios, sessao.id, hoje);
+    return envio.estado === "aguardando" ? [] : [{ mentorado, sessao, ...envio }];
   });
   const comSessao = ativos.filter((m) => sessoes1a1De(dados.sessoes, m.id).some(noPeriodo)).length;
   const respostas = dados.experiencia.filter((r) => diaSP(r.respondido_em) >= INICIO_COBRANCA_NPS).length;
