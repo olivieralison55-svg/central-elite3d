@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
+import type { StatusAcompanhamento } from "@/lib/acompanhamento";
 import { ordemDaEtapa } from "@/lib/constantes";
 
 import { cliente } from "./cliente";
@@ -186,6 +187,25 @@ export function salvarMarco(mentoradoId: string, marcoId: string, evolucao: Evol
         }
       : simples;
   return conferir("mentorado_marcos", db.from("mentorado_marcos").upsert(payload, { onConflict: "mentorado_id,marco_id" }).select("mentorado_id"));
+}
+
+// Acompanhamento de "sem sessão há +30 dias" (ACP-08): uma linha por mentorado, o último a gravar
+// vence. Só esta tabela: nada em `mentorados` nem em `sessoes` (ACP-09). A data chega pronta de
+// `dataDoContato` e o status do select.
+export function salvarAcompanhamento(
+  mentoradoId: string,
+  referencia: string,
+  status: StatusAcompanhamento,
+  ultimoContato: string | null,
+  db: SupabaseClient = cliente(),
+): Promise<ResultadoEscrita> {
+  return conferir(
+    "acompanhamento_sem_sessao",
+    db
+      .from("acompanhamento_sem_sessao")
+      .upsert({ mentorado_id: mentoradoId, referencia, status, ultimo_contato: ultimoContato }, { onConflict: "mentorado_id" })
+      .select("mentorado_id"),
+  );
 }
 
 // W10 (index.html:3396): a chave é o `mentorado_id`. O `conteudo` chega do sanitizador e o

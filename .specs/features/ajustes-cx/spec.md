@@ -278,7 +278,7 @@ de dois indicadores (implementação e marcos) e quer um indicador de engajament
 | ACP-06 | P1: Acompanhamento | Tasks | Pending |
 | ACP-07 | P1: Acompanhamento | Tasks | Pending |
 | ACP-08 | P1: Acompanhamento | Tasks | Pending |
-| ACP-09 | P1: Acompanhamento | Tasks | Pending |
+| ACP-09 | P1: Acompanhamento | Tasks | Done |
 | ACP-10 | P1: Acompanhamento | Tasks | Pending |
 | ACP-11 | P1: Acompanhamento | Tasks | Pending |
 | IMP-01 | P2: Implementação | Tasks | Pending |

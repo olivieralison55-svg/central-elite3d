@@ -21,6 +21,7 @@ import {
   removerAnexo,
   restaurarCobranca,
   type ResultadoEscrita,
+  salvarAcompanhamento,
   salvarCanalMentorado,
   salvarFaturamento,
   salvarMarco,
@@ -773,6 +774,39 @@ describe("anexo das notas (AD-010)", () => {
       erro: "new row violates row-level security policy",
     });
     expect(erroNoConsole.mock.calls.at(-1)).toEqual(["[central-elite3d] notas-anexos", { message: "new row violates row-level security policy" }]);
+  });
+});
+
+describe("escrita do acompanhamento sem sessão (ACP-08, ACP-09, ACP-11)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("ACP-08 e ACP-09: upsert em acompanhamento_sem_sessao por mentorado_id, e nenhuma outra relação é tocada", async () => {
+    const f = clienteFalso();
+    expect(await salvarAcompanhamento("m1", "2026-10-01", "contatado", "2026-12-02", f.db)).toEqual({ ok: true, linhas: 1 });
+    expect(f.pedidos).toEqual([
+      [
+        ["from", "acompanhamento_sem_sessao"],
+        ["upsert", { mentorado_id: "m1", referencia: "2026-10-01", status: "contatado", ultimo_contato: "2026-12-02" }, { onConflict: "mentorado_id" }],
+        ["select", "mentorado_id"],
+      ],
+    ]);
+  });
+
+  it("ACP-08: sem data gravada, ultimo_contato vai null", async () => {
+    const f = clienteFalso();
+    await salvarAcompanhamento("m1", "2026-10-01", "agendado", null, f.db);
+    expect(f.pedidos[0]?.[1]).toEqual(["upsert", { mentorado_id: "m1", referencia: "2026-10-01", status: "agendado", ultimo_contato: null }, { onConflict: "mentorado_id" }]);
+  });
+
+  it("ACP-11: 0 linhas (RLS que recusa) e erro do banco voltam como falha, no console", async () => {
+    const erroNoConsole = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const vazia = clienteFalso({ acompanhamento_sem_sessao: linhas(0) });
+    expect(await salvarAcompanhamento("m1", "2026-10-01", "pendente", null, vazia.db)).toEqual({ ok: false, zeroLinhas: true });
+    const erro = clienteFalso({ acompanhamento_sem_sessao: falha("permission denied") });
+    expect(await salvarAcompanhamento("m1", "2026-10-01", "pendente", null, erro.db)).toEqual({ ok: false, erro: "permission denied" });
+    expect(erroNoConsole.mock.calls.at(-1)).toEqual(["[central-elite3d] acompanhamento_sem_sessao", { message: "permission denied" }]);
   });
 });
 

@@ -668,11 +668,11 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] Upsert em `acompanhamento_sem_sessao` com `onConflict: 'mentorado_id'`
-- [ ] Nenhuma chamada a `mentorados` ou `sessoes`
-- [ ] 0 linhas ou erro → `ok: false`
-- [ ] Gate check passes: Quick
-- [ ] Test count: 939 → 942
+- [x] Upsert em `acompanhamento_sem_sessao` com `onConflict: 'mentorado_id'`
+- [x] Nenhuma chamada a `mentorados` ou `sessoes`
+- [x] 0 linhas ou erro → `ok: false`
+- [x] Gate check passes: Quick
+- [x] Test count: 933 → 936
 
 **Tests**: unit
 **Gate**: quick
