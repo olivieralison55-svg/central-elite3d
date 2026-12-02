@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { ETAPA_ORD, ETAPAS, ETAPAS_GRUPO, ordemDaEtapa } from "./constantes";
+import { ETAPA_ORD, ETAPAS, ETAPAS_GRUPO, LINK_PESQUISA_SESSAO, ordemDaEtapa, PRAZO_REENVIO_NPS_DIAS } from "./constantes";
 
 const RAIZ = fileURLToPath(new URL("../..", import.meta.url));
 const SYNC = readFileSync(join(RAIZ, "supabase/functions/sync-google-calendar/index.ts"), "utf8");
@@ -37,5 +37,12 @@ describe("constantes de domínio (TEST-04, OPS-03)", () => {
     expect(ordemDaEtapa("Checkup 10")).toBe(12);
     expect(ETAPA_ORD["Mentoria avulsa"]).toBeUndefined();
     expect(ordemDaEtapa("Mentoria avulsa")).toBe(99);
+  });
+});
+
+describe("reenvio da pesquisa de sessão (NPS-02, NPS-07)", () => {
+  it("o link do formulário começa com https:// e o prazo de reenvio é de 10 dias", () => {
+    expect(LINK_PESQUISA_SESSAO.startsWith("https://")).toBe(true);
+    expect(PRAZO_REENVIO_NPS_DIAS).toBe(10);
   });
 });

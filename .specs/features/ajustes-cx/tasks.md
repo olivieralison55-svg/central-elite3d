@@ -805,9 +805,9 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] `LINK_PESQUISA_SESSAO` começa com `https://`
-- [ ] Gate check passes: Quick
-- [ ] Test count: 945 → 946
+- [x] `LINK_PESQUISA_SESSAO` começa com `https://`
+- [x] Gate check passes: Quick
+- [x] Test count: 944 → 945
 
 **Tests**: unit
 **Gate**: quick
