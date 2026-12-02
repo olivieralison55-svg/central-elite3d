@@ -99,6 +99,7 @@ export interface Painel {
     ativos: number;
     pausados: number;
     cancelados: number;
+    migrados: number;
     concluidas1a1: number; // por linha, como hoje (a matriz conta reunião)
     agendadas1a1: number;
     encontros: number;
@@ -254,6 +255,7 @@ export function painel(dados: Dataset, papel: Papel, hoje: string, busca: string
       ativos: ativos.length,
       pausados: mentorados.filter((m) => situacaoDe(m) === "pausado").length,
       cancelados: mentorados.filter((m) => situacaoDe(m) === "cancelado").length,
+      migrados: mentorados.filter((m) => situacaoDe(m) === "migrado").length,
       concluidas1a1: individuais.filter((s) => s.status === "Concluída").length,
       agendadas1a1: individuais.filter((s) => s.status === "Agendada").length,
       encontros: agruparGrupo(grupo.filter((s) => s.status === "Concluída")).length,

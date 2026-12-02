@@ -244,12 +244,19 @@ describe("painel do Dashboard (OPS-01, OPS-05, GER-08)", () => {
       ativos: 3,
       pausados: 1,
       cancelados: 1,
+      migrados: 0,
       concluidas1a1: 2,
       agendadas1a1: 1,
       encontros: 1,
       presencas: 2,
       encontrosAgendados: 1,
     });
+  });
+
+  it("SIT-11, SIT-12: o migrado entra em `migrados` e não conta em `ativos`", () => {
+    const mentorados = [...datasetDeTeste().mentorados, mentorado({ id: "m6", situacao: "migrado" })];
+    const { numeros, ativos } = painel(com({ mentorados }), "admin", HOJE, "");
+    expect([numeros.migrados, numeros.ativos, ativos]).toEqual([1, 3, 3]);
   });
 
   it("a progressão por faturamento: só ativo com faturamento, do maior para o menor, com o nível e o quanto falta; a busca recorta", () => {

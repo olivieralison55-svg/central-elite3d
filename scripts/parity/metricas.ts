@@ -41,7 +41,11 @@ export const par02: Metrica = (dados, papel, hoje) => {
   };
 };
 
-export const par03: Metrica = (dados, papel, hoje) => ({ ...painel(dados, papel, hoje, "").numeros });
+// `migrados` é da situação nova (SIT-12): o app antigo não a tem, então fica fora da comparação.
+export const par03: Metrica = (dados, papel, hoje) => {
+  const { migrados: _migrados, ...comparaveis } = painel(dados, papel, hoje, "").numeros;
+  return comparaveis;
+};
 
 export const par04: Metrica = (dados, papel, hoje) => ({
   proximas: painel(dados, papel, hoje, "").proximas.map((p) => (p.encontro ? `grupo|${p.encontro.chave}` : `1:1|${p.mentoradoId}|${p.data}|${p.hora ?? ""}`)),
