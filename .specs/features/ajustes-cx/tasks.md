@@ -310,10 +310,10 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] A opção aparece e lista só o migrado da fixture
-- [ ] O nome aparece sem alteração, com o selo
-- [ ] Gate check passes: Quick
-- [ ] Test count: 913 → 915
+- [x] A opção aparece e lista só o migrado da fixture
+- [x] O nome aparece sem alteração, com o selo
+- [x] Gate check passes: Quick
+- [x] Test count: 911 → 913
 
 **Tests**: unit (render)
 **Gate**: quick
@@ -339,7 +339,7 @@ T36 → T37 → T38 → T39
 
 - [ ] Fixture com 1 migrado: `migrados = 1`, `ativos` não o conta
 - [ ] Gate check passes: Quick
-- [ ] Test count: 915 → 916
+- [ ] Test count: 913 → 914
 
 **Tests**: unit
 **Gate**: quick
@@ -365,7 +365,7 @@ T36 → T37 → T38 → T39
 
 - [ ] Render mostra "1 migrado(s)"
 - [ ] Gate check passes: Full
-- [ ] Test count: 916 → 917
+- [ ] Test count: 914 → 915
 
 **Tests**: unit (render)
 **Gate**: full

@@ -29,6 +29,7 @@ const FILTROS: readonly [string, string][] = [
   ["ativos", "Somente ativos"],
   ["pausados", "Somente pausados"],
   ["cancelados", "Somente cancelados"],
+  ["migrados", "Somente migrados"],
   ["incompletos", "Cadastro incompleto"],
   ["contrato", "Contrato pendente"],
 ];
