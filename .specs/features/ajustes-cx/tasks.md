@@ -946,12 +946,12 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] Contatar abre `wa.me` com o texto; sem número, o selo
-- [ ] `admin` vê Marcar como enviado; `diretoria` não
-- [ ] Clicar chama `registrarEnvioNps` com hoje
-- [ ] Status "Pendente de envio" e "Sem resposta — Recontatar"
-- [ ] Gate check passes: Full
-- [ ] Test count: 965 → 970
+- [x] Contatar abre `wa.me` com o texto; sem número, o selo
+- [x] `admin` vê Marcar como enviado; `diretoria` não
+- [x] Clicar chama `registrarEnvioNps` com hoje
+- [x] Status "Pendente de envio" e "Sem resposta — Recontatar"
+- [x] Gate check passes: Full
+- [x] Test count: 964 → 969
 
 **Tests**: unit (render)
 **Gate**: full

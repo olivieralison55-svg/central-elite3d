@@ -20,9 +20,11 @@ const toastSucesso = vi.hoisted(() => vi.fn());
 vi.mock("react-hot-toast", () => ({ default: { error: toastErro, success: toastSucesso } }));
 vi.mock("@/lib/data/auth", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/data/auth")>()), usuarioDaSessao: () => Promise.resolve("usuario-admin") }));
 const gravarAcompanhamento = vi.hoisted(() => vi.fn<(id: string, referencia: string, status: string, ultimoContato: string | null) => Promise<ResultadoEscrita>>());
+const gravarEnvioNps = vi.hoisted(() => vi.fn<(mentoradoId: string, sessaoId: string, enviadoEm: string) => Promise<ResultadoEscrita>>());
 vi.mock("@/lib/data/escritas", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/data/escritas")>()),
   salvarAcompanhamento: gravarAcompanhamento,
+  registrarEnvioNps: gravarEnvioNps,
 }));
 
 // O render no servidor não guarda handler: os falsos de Button, Select e SearchInput anotam as
@@ -399,6 +401,90 @@ describe("Dashboard e Acompanhamento (OPS-01, OPS-04, OPS-10, NAV-10, GER-08, UI
       await handler(admin.vistos, "select", (p) => p.id === "acompanhamento-m2", "onChange")("agendado");
       await vi.waitFor(() => expect(toastErro).toHaveBeenCalledWith("permission denied"));
       expect(seletorDe(tela(<Dashboard modo="completo" />, "admin", { dados: comRegistro() }).vistos, "m2")[0]?.props.value).toBe("sem_resposta");
+    });
+  });
+
+  describe("envio e reenvio da pesquisa de satisfação (NPS-02, NPS-03, NPS-04, NPS-05, NPS-09, NPS-11)", () => {
+    // Hoje é 02/12/2026. Ana (m1) fez a 1:1 n1 em 20/11 e Bruno (m2) a n2 em 22/11; ninguém respondeu.
+    const HOJE = "2026-12-02";
+    const comPendentes = (npsEnvios: Dataset["npsEnvios"] = [], whatsapp: Partial<Record<"m1" | "m2", string>> = {}) => {
+      const dados = datasetDeTeste();
+      Object.assign(dados.mentorados[0], { link_whatsapp: whatsapp.m1 ?? null });
+      Object.assign(dados.mentorados[1], { link_whatsapp: whatsapp.m2 ?? null });
+      dados.sessoes.push(
+        sessao({ id: "n1", mentorado_id: "m1", etapa: "Checkup 2", ordem: 4, data: "2026-11-20", hora: "10:00:00" }),
+        sessao({ id: "n2", mentorado_id: "m2", etapa: "Checkup 1", ordem: 3, data: "2026-11-22", hora: "10:00:00", mentor: "Sergio" }),
+      );
+      return { ...dados, nps: [], npsEnvios };
+    };
+    const envio = (sessao_id: string, mentorado_id: string, enviado_em: string) => ({ id: `e-${sessao_id}-${enviado_em}`, mentorado_id, sessao_id, enviado_em });
+    const pendentes = (html: string) => html.slice(html.indexOf('id="nps-pend"'));
+
+    afterEach(() => {
+      vi.useRealTimers();
+      gravarEnvioNps.mockReset();
+      toastErro.mockClear();
+    });
+    const hoje = () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(`${HOJE}T15:00:00Z`));
+    };
+
+    it("NPS-11, NPS-07 e NPS-10: sem tentativa a linha é Pendente de envio; com tentativa de 10 dias é Sem resposta — Recontatar, com tentativas e último envio; 3 dias some", () => {
+      hoje();
+      const html = pendentes(tela(<Dashboard modo="completo" />, "admin", { dados: comPendentes([envio("n2", "m2", "2026-11-21"), envio("n2", "m2", "2026-11-19")]) }).html);
+      expect(html).toContain("Pendente de envio");
+      expect(html).toContain("Sem resposta — Recontatar");
+      // Bruno: 2 tentativas, a última em 21/11 (diferente da sessão de 22/11)
+      const linha = html.slice(html.indexOf("Bruno Dias"));
+      const celulas = [...linha.slice(0, linha.indexOf("</tr>")).matchAll(/<td[^>]*>(.*?)<\/td>/g)].map((m) => m[1]?.replace(/<[^>]+>/g, ""));
+      expect(celulas.slice(0, 6)).toEqual(["22/11/2026", "Checkup 1", "Sergio", "Sem resposta — Recontatar", "2", "21/11/2026"]);
+      const recontato = pendentes(tela(<Dashboard modo="completo" />, "admin", { dados: comPendentes([envio("n1", "m1", "2026-11-29")]) }).html);
+      expect(recontato).not.toContain("Ana Clara");
+      expect(recontato).toContain("Bruno Dias");
+    });
+
+    it("NPS-02 e NPS-03: Contatar abre o wa.me com a mensagem pronta em aba nova; sem número, fica o selo", () => {
+      hoje();
+      const dados = comPendentes([], { m1: "(11) 99999-8888", m2: "link whats" });
+      const html = pendentes(tela(<Dashboard modo="completo" />, "admin", { dados }).html);
+      const texto = "Oi, Ana! Como foi a sua sessão de Checkup 2 com Luan? Responder leva 1 minuto: https://forms.gle/T3LXnbaPWt1LL8B47";
+      expect(html).toContain(`href="https://wa.me/5511999998888?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener noreferrer"`);
+      expect(html).toContain(renderToStaticMarkup(<Badge variant="warning">Contatar</Badge>));
+      expect(html).not.toContain("link whats");
+    });
+
+    it("NPS-04: o admin vê Marcar como enviado; a diretoria vê a lista sem o botão", () => {
+      hoje();
+      const admin = tela(<Dashboard modo="completo" />, "admin", { dados: comPendentes() });
+      expect(pendentes(admin.html)).toContain("Marcar como enviado");
+      const diretoria = tela(<Dashboard modo="completo" />, "diretoria", { dados: comPendentes() });
+      expect(pendentes(diretoria.html)).toContain("Ana Clara");
+      expect(diretoria.html).not.toContain("Marcar como enviado");
+    });
+
+    it("NPS-05 e NPS-09: clicar grava a tentativa da sessão da linha com o dia de hoje, também na linha de recontato", async () => {
+      hoje();
+      gravarEnvioNps.mockResolvedValue({ ok: true, linhas: 1 });
+      const admin = tela(<Dashboard modo="completo" />, "admin", { dados: comPendentes([envio("n2", "m2", "2026-11-22")]) });
+      const botoes = admin.vistos.filter((v) => v.tipo === "button" && v.props.children === "Marcar como enviado");
+      expect(botoes).toHaveLength(2);
+      for (const botao of botoes) await (botao.props.onClick as () => unknown)();
+      await vi.waitFor(() =>
+        expect(gravarEnvioNps.mock.calls).toEqual([
+          ["m1", "n1", HOJE],
+          ["m2", "n2", HOJE],
+        ]),
+      );
+    });
+
+    it("NPS-05: a escrita que falha mostra o toast de erro", async () => {
+      hoje();
+      gravarEnvioNps.mockResolvedValue({ ok: false, erro: "permission denied" });
+      const admin = tela(<Dashboard modo="completo" />, "admin", { dados: comPendentes() });
+      const [botao] = admin.vistos.filter((v) => v.tipo === "button" && v.props.children === "Marcar como enviado");
+      await (botao?.props.onClick as () => unknown)();
+      await vi.waitFor(() => expect(toastErro).toHaveBeenCalledWith("permission denied"));
     });
   });
 

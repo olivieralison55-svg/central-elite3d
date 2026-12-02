@@ -23,14 +23,15 @@ import SectionLabel from "@/components/ui/section-label";
 import Select from "@/components/ui/select";
 import StatCard from "@/components/ui/stat-card";
 import { dataDoContato, STATUS_ACOMPANHAMENTO, type StatusAcompanhamento } from "@/lib/acompanhamento";
-import { INICIO_COBRANCA_NPS, LINK_PESQUISA_EXP, META_ADESAO_EXP, NIVEIS } from "@/lib/constantes";
-import { salvarAcompanhamento } from "@/lib/data/escritas";
+import { INICIO_COBRANCA_NPS, LINK_PESQUISA_EXP, LINK_PESQUISA_SESSAO, META_ADESAO_EXP, NIVEIS } from "@/lib/constantes";
+import { registrarEnvioNps, salvarAcompanhamento } from "@/lib/data/escritas";
 import type { Dataset, Relacao } from "@/lib/data/esquemas";
 import { fmtD, hojeSP } from "@/lib/datas";
-import { linkWhatsapp } from "@/lib/links";
+import { linkWhatsapp, linkWhatsappComTexto } from "@/lib/links";
 import { type ChaveAviso, type Contagem, focoDoAviso, type Matriz, matrizMentores } from "@/lib/matriz";
 import { fmtBRL } from "@/lib/moeda";
-import { type ItemAtencao, type Painel, painel, type Proxima, type Risco } from "@/lib/painel";
+import { mensagemNps } from "@/lib/nps";
+import { type ItemAtencao, type Painel, painel, type PendenciaNps, type Proxima, type Risco } from "@/lib/painel";
 import { type Encontro, ETAPA_IMPLEMENTACAO } from "@/lib/sessoes";
 
 // Dashboard e Acompanhamento (index.html:1474–1800, mapeamento §3.1). As regras moram em
@@ -323,6 +324,40 @@ function StatusDoAcompanhamento({ item }: { item: Risco }) {
   return <Select id={`acompanhamento-${item.mentorado.id}`} options={opcoes} value={status} disabled={ocupado} onChange={mudar} />;
 }
 
+// "aguardando" nunca chega à lista: a linha sai do painel enquanto espera a resposta (NPS-06).
+const ROTULO_ENVIO = { pendente_envio: "Pendente de envio", aguardando: "Aguardando resposta", recontatar: "Sem resposta — Recontatar" } as const;
+
+// NPS-02 e NPS-03: Contatar abre o wa.me com a mensagem pronta; sem número reconhecido, fica o selo
+// (AD-012). Link http(s) gravado no Canal WhatsApp abre como está, sem texto.
+function ContatarNps({ item }: { item: PendenciaNps }) {
+  const texto = mensagemNps(item.mentorado.nome ?? "", item.sessao.etapa, item.sessao.mentor, LINK_PESQUISA_SESSAO);
+  const whatsapp = linkWhatsappComTexto(item.mentorado.link_whatsapp, texto);
+  if (!whatsapp) return <Badge variant="warning">Contatar</Badge>;
+  return (
+    <Button variant="outline" size="sm" href={whatsapp} target="_blank" rel="noopener noreferrer">
+      <MessageCircle size={14} />
+      Contatar<span className="sr-only"> no WhatsApp</span>
+    </Button>
+  );
+}
+
+// NPS-04, NPS-05 e NPS-09: só quem tem `editarMentorado` marca; cada clique grava uma tentativa nova
+// com o dia de hoje, e a recarga tira a linha da lista ou a recomeça a contagem.
+function MarcarEnviado({ item }: { item: PendenciaNps }) {
+  const { pode } = useSessao();
+  const { executar, ocupado } = useEscrita(
+    "editarMentorado",
+    () => registrarEnvioNps(item.mentorado.id, item.sessao.id, hojeSP()),
+    "Envio registrado",
+  );
+  if (!pode("editarMentorado")) return null;
+  return (
+    <Button variant="outline" size="sm" loading={ocupado} onClick={() => void executar()}>
+      Marcar como enviado
+    </Button>
+  );
+}
+
 function Listas({ listas }: { listas: Painel["listas"] }) {
   const { orfas, risco, semImplementacao, semSubida, npsPend } = listas;
   return (
@@ -420,6 +455,19 @@ function Listas({ listas }: { listas: Painel["listas"] }) {
           { key: "data", header: "Última sessão", render: (x) => fmtD(x.sessao.data) },
           { key: "etapa", header: "Etapa", render: (x) => x.sessao.etapa },
           { key: "mentor", header: "Mentor", render: (x) => x.sessao.mentor },
+          { key: "status", header: "Status", render: (x) => ROTULO_ENVIO[x.estado] },
+          { key: "tentativas", header: "Tentativas", align: "right", render: (x) => x.tentativas },
+          { key: "ultimo", header: "Último envio", render: (x) => fmtD(x.ultimo) },
+          {
+            key: "acao",
+            header: "",
+            render: (x) => (
+              <div className="flex flex-wrap items-center gap-2">
+                <ContatarNps item={x} />
+                <MarcarEnviado item={x} />
+              </div>
+            ),
+          },
         ]}
       />
     </>
