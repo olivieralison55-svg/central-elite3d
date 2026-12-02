@@ -90,6 +90,9 @@ export const ESQUEMAS = {
     entrada_forma_pgto: z.string().nullable(),
     restante_status: z.string().nullable(),
     restante_forma_pgto: z.string().nullable(),
+    // 20261124a_situacao_migrado.sql: texto só em `migrado`. Opcional: a leitura anterior à migration
+    // não tinha a coluna, e a view do mentor (mentorados_basic) nunca a terá.
+    plano_contratado: z.string().nullable().optional(),
   }),
   mentorados_basic: mentoradoBasico,
   parcelas: z.object({

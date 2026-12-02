@@ -53,6 +53,7 @@ const LINHAS = {
     entrada_forma_pgto: "pix",
     restante_status: "Ainda não",
     restante_forma_pgto: null,
+    plano_contratado: null,
   },
   mentorados_basic: BASICO,
   parcelas: { id: "p1", mentorado_id: "m1", numero: 1, status: "aberta", vencimento: "2026-01-01", valor: 500, lia_bill_id: null },
@@ -348,6 +349,16 @@ describe("schemas das leituras R01–R23 (DATA-02, DATA-03, EDGE-05, GER-06)", (
         expect(recusada, `${rel}.${coluna}`).toEqual(NAO_NULO[rel].includes(coluna) ? [[coluna]] : null);
       }
     }
+  });
+
+  it("SIT-06: mentorados aceita plano_contratado com texto e sem a coluna", () => {
+    expect(ESQUEMAS.mentorados.parse({ ...LINHAS.mentorados, plano_contratado: "Vitalício" }).plano_contratado).toBe("Vitalício");
+    const { plano_contratado: _sem, ...semPlano } = LINHAS.mentorados;
+    expect(ESQUEMAS.mentorados.parse(semPlano)).toEqual(semPlano);
+  });
+
+  it("SIT-06: a view do mentor passa sem plano_contratado e não o devolve", () => {
+    expect(ESQUEMAS.mentorados_basic.parse({ ...BASICO, plano_contratado: "Vitalício" })).toEqual(BASICO);
   });
 
   it("EDGE-05: sessoes.status aceita texto fora de S_STATUS e o devolve cru", () => {

@@ -171,10 +171,10 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] Linha com `plano_contratado` nulo e com texto passa no schema
-- [ ] Linha sem a coluna (view do mentor) continua passando
-- [ ] Gate check passes: Quick
-- [ ] Test count: 895 → 897
+- [x] Linha com `plano_contratado` nulo e com texto passa no schema
+- [x] Linha sem a coluna (view do mentor) continua passando
+- [x] Gate check passes: Quick
+- [x] Test count: 895 → 897
 
 **Tests**: unit
 **Gate**: quick
