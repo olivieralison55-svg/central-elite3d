@@ -122,7 +122,7 @@ graph TD
 - **Interfaces**:
   - `STATUS_ACOMPANHAMENTO: readonly { valor: StatusAcompanhamento; rotulo: string }[]` — os 5 da ACP-02, nesta ordem.
   - `acompanhamentoDe(registro: Acompanhamento | undefined, referencia: string): { status: StatusAcompanhamento; ultimoContato: string | null }` — registro ausente ou de outra `referencia` → `pendente` e `null` (ACP-04, ACP-05).
-  - `dataDoContato(statusNovo, dataAtual: string | null, hoje: string): string | null` — `contato_realizado` → `hoje`, por cima da data anterior; outro status → mantém `dataAtual` (ACP-07, resposta do CX de 24/11).
+  - `dataDoContato(statusNovo, dataAtual: string | null, hoje: string): string | null` — `contatado` ("Contato realizado") → `hoje`, por cima da data anterior; outro status → mantém `dataAtual` (ACP-07, resposta do CX de 24/11).
 
 ### `src/lib/nps.ts` (estende)
 
