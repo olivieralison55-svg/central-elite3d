@@ -585,9 +585,9 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] `carregarTudo` devolve as linhas para `admin`, `diretoria` e `mentor`
-- [ ] Gate check passes: Quick
-- [ ] Test count: 927 → 928
+- [x] `carregarTudo` devolve as linhas para `admin`, `diretoria` e `mentor`
+- [x] Gate check passes: Quick
+- [x] Test count: 922 → 923
 
 **Tests**: unit
 **Gate**: quick
