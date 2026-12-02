@@ -696,12 +696,12 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] `admin` edita; `diretoria` e `mentor` veem texto
-- [ ] Trocar o status chama `salvarAcompanhamento` com a data de `dataDoContato` (hoje só em "Contato realizado")
-- [ ] "—" sem data
-- [ ] Botão Contatar continua na linha
-- [ ] Gate check passes: Full
-- [ ] Test count: 942 → 947
+- [x] `admin` edita; `diretoria` e `mentor` veem texto
+- [x] Trocar o status chama `salvarAcompanhamento` com a data de `dataDoContato` (hoje só em "Contato realizado")
+- [x] "—" sem data
+- [x] Botão Contatar continua na linha
+- [x] Gate check passes: Full
+- [x] Test count: 936 → 941
 
 **Tests**: unit (render)
 **Gate**: full
@@ -729,7 +729,7 @@ T36 → T37 → T38 → T39
 - [ ] Excluir a sessão ou o mentorado leva as tentativas
 - [ ] Aplicar em produção só com o ok explícito do Lucas
 - [ ] Gate check passes: Build
-- [ ] Test count: 947 → 947
+- [ ] Test count: 941 → 941
 
 **Tests**: none
 **Gate**: build
@@ -755,7 +755,7 @@ T36 → T37 → T38 → T39
 
 - [ ] Linha válida passa; sem `sessao_id` é descartada
 - [ ] Gate check passes: Quick
-- [ ] Test count: 947 → 949
+- [ ] Test count: 941 → 943
 
 **Tests**: unit
 **Gate**: quick
@@ -781,7 +781,7 @@ T36 → T37 → T38 → T39
 
 - [ ] `admin` e `diretoria` recebem; `mentor` não consulta a tabela
 - [ ] Gate check passes: Quick
-- [ ] Test count: 949 → 951
+- [ ] Test count: 943 → 945
 
 **Tests**: unit
 **Gate**: quick
@@ -807,7 +807,7 @@ T36 → T37 → T38 → T39
 
 - [ ] `LINK_PESQUISA_SESSAO` começa com `https://`
 - [ ] Gate check passes: Quick
-- [ ] Test count: 951 → 952
+- [ ] Test count: 945 → 946
 
 **Tests**: unit
 **Gate**: quick
@@ -837,7 +837,7 @@ T36 → T37 → T38 → T39
 - [ ] Tentativa de outra sessão não conta
 - [ ] Mensagem usa o primeiro nome, etapa, mentor e link; nulos não viram "null"
 - [ ] Gate check passes: Quick
-- [ ] Test count: 952 → 961
+- [ ] Test count: 946 → 955
 
 **Tests**: unit
 **Gate**: quick
@@ -865,7 +865,7 @@ T36 → T37 → T38 → T39
 - [ ] Link https gravado → o próprio link
 - [ ] Texto qualquer → `null`
 - [ ] Gate check passes: Quick
-- [ ] Test count: 961 → 964
+- [ ] Test count: 955 → 958
 
 **Tests**: unit
 **Gate**: quick
@@ -894,7 +894,7 @@ T36 → T37 → T38 → T39
 - [ ] Tentativa de 10 dias sem resposta: volta como `recontatar`
 - [ ] Resposta depois da tentativa: fora
 - [ ] Gate check passes: Quick
-- [ ] Test count: 964 → 968
+- [ ] Test count: 958 → 962
 
 **Tests**: unit
 **Gate**: quick
@@ -922,7 +922,7 @@ T36 → T37 → T38 → T39
 - [ ] Nunca `update`/`delete`
 - [ ] Erro → `ok: false`
 - [ ] Gate check passes: Quick
-- [ ] Test count: 968 → 971
+- [ ] Test count: 962 → 965
 
 **Tests**: unit
 **Gate**: quick
@@ -951,7 +951,7 @@ T36 → T37 → T38 → T39
 - [ ] Clicar chama `registrarEnvioNps` com hoje
 - [ ] Status "Pendente de envio" e "Sem resposta — Recontatar"
 - [ ] Gate check passes: Full
-- [ ] Test count: 971 → 976
+- [ ] Test count: 965 → 970
 
 **Tests**: unit (render)
 **Gate**: full
@@ -977,7 +977,7 @@ T36 → T37 → T38 → T39
 
 - [ ] Só `select`/`with` (grep sem `insert|update|delete|alter|drop`)
 - [ ] Gate check passes: Build
-- [ ] Test count: 976 → 976
+- [ ] Test count: 970 → 970
 
 **Tests**: none
 **Gate**: build
@@ -1004,7 +1004,7 @@ T36 → T37 → T38 → T39
 - [ ] Só `select`/`with`
 - [ ] Coluna `causa` com os 3 valores do design
 - [ ] Gate check passes: Build
-- [ ] Test count: 976 → 976
+- [ ] Test count: 970 → 970
 
 **Tests**: none
 **Gate**: build
@@ -1030,7 +1030,7 @@ T36 → T37 → T38 → T39
 
 - [ ] Render mostra o texto exato do MRC-03
 - [ ] Gate check passes: Full
-- [ ] Test count: 976 → 977
+- [ ] Test count: 970 → 971
 
 **Tests**: unit (render)
 **Gate**: full
@@ -1058,7 +1058,7 @@ T36 → T37 → T38 → T39
 - [ ] Causa e correção por linha
 - [ ] Correções viram emenda desta spec, não código nesta task
 - [ ] Gate check passes: Build
-- [ ] Test count: 977 → 977
+- [ ] Test count: 971 → 971
 
 **Tests**: none
 **Gate**: build
@@ -1090,7 +1090,7 @@ T36 → T37 → T38 → T39
 - [ ] Faixas nos limites 24/25, 49/50, 74/75
 - [ ] Nenhum critério → "Sem dados suficientes"
 - [ ] Gate check passes: Quick
-- [ ] Test count: 977 → 991
+- [ ] Test count: 971 → 985
 
 **Tests**: unit
 **Gate**: quick
@@ -1118,7 +1118,7 @@ T36 → T37 → T38 → T39
 - [ ] Contagens das 4 faixas e de sem dados batem com a fixture
 - [ ] Lista do menor para o maior
 - [ ] Gate check passes: Quick
-- [ ] Test count: 991 → 995
+- [ ] Test count: 985 → 989
 
 **Tests**: unit
 **Gate**: quick
@@ -1145,7 +1145,7 @@ T36 → T37 → T38 → T39
 - [ ] Padrão 90; trocar para 30 recalcula
 - [ ] Abrir a linha mostra os 4 critérios com valor, peso e aplicabilidade
 - [ ] Gate check passes: Quick
-- [ ] Test count: 995 → 999
+- [ ] Test count: 989 → 993
 
 **Tests**: unit (render)
 **Gate**: quick
@@ -1171,7 +1171,7 @@ T36 → T37 → T38 → T39
 
 - [ ] A seção aparece no Dashboard para os 3 papéis
 - [ ] Gate check passes: Build
-- [ ] Test count: 999 → 1000
+- [ ] Test count: 993 → 994
 
 **Tests**: unit (render)
 **Gate**: build
@@ -1195,4 +1195,4 @@ Phase 6:  T36 → T37 → T38 → T39
 
 Execution is strictly sequential. 39 tasks → ~6 batches de sub-agente (oferta antes do Execute). A Fase 6 só roda com a resposta da liderança.
 
-Feature total — Test count: 895 → 1000
+Feature total — Test count: 889 → 988

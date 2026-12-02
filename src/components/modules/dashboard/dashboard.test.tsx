@@ -1,11 +1,12 @@
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DadosContexto, UI_INICIAL, type Ui, UiContexto } from "@/components/shell/contexto";
 import Badge from "@/components/ui/badge";
 import EmptyState from "@/components/ui/empty-state";
 import { LINK_PESQUISA_EXP } from "@/lib/constantes";
+import type { ResultadoEscrita } from "@/lib/data/escritas";
 import type { Dataset, ErrosDeCarga, Sessao } from "@/lib/data/esquemas";
 import { AVISOS } from "@/lib/matriz";
 import type { Papel } from "@/lib/papeis";
@@ -13,6 +14,16 @@ import { datasetDeTeste } from "@/test/fixtures";
 import { navegadorFalso, renderTela } from "@/test/render";
 
 import Dashboard from "./dashboard";
+
+const toastErro = vi.hoisted(() => vi.fn());
+const toastSucesso = vi.hoisted(() => vi.fn());
+vi.mock("react-hot-toast", () => ({ default: { error: toastErro, success: toastSucesso } }));
+vi.mock("@/lib/data/auth", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/data/auth")>()), usuarioDaSessao: () => Promise.resolve("usuario-admin") }));
+const gravarAcompanhamento = vi.hoisted(() => vi.fn<(id: string, referencia: string, status: string, ultimoContato: string | null) => Promise<ResultadoEscrita>>());
+vi.mock("@/lib/data/escritas", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/data/escritas")>()),
+  salvarAcompanhamento: gravarAcompanhamento,
+}));
 
 // O render no servidor não guarda handler: os falsos de Button, Select e SearchInput anotam as
 // props de cada um e desenham o de verdade. O teste chama o onClick/onChange anotado.
@@ -313,6 +324,82 @@ describe("Dashboard e Acompanhamento (OPS-01, OPS-04, OPS-10, NAV-10, GER-08, UI
     expect(risco).toMatch(/<a href="https:\/\/wa\.me\/5511999998888" target="_blank" rel="noopener noreferrer"[^>]*>.*?Contatar<span class="sr-only"> no WhatsApp<\/span><\/a>/);
     expect(risco).toContain(renderToStaticMarkup(<Badge variant="warning">Contatar</Badge>));
     expect(risco).not.toContain("link whats");
+  });
+
+  describe("acompanhamento de quem está sem sessão há +30 dias (ACP-02, ACP-03, ACP-06, ACP-07, ACP-11)", () => {
+    // m2 (Bruno) entrou na lista pelo fechamento, 2026-03-02; m3 (Diego) pelo dele, 2025-10-01.
+    const comRegistro = () => ({
+      ...datasetDeTeste(),
+      acompanhamentos: [{ mentorado_id: "m2", referencia: "2026-03-02", status: "sem_resposta" as const, ultimo_contato: "2026-11-10" }],
+    });
+    const risco = (html: string) => html.slice(html.indexOf('id="risco"'), html.indexOf('id="sem-implementacao"'));
+    const seletorDe = (lista: typeof vistos, id: string) => lista.filter((v) => v.tipo === "select" && v.props.id === `acompanhamento-${id}`);
+
+    afterEach(() => {
+      vi.useRealTimers();
+      gravarAcompanhamento.mockReset();
+      toastErro.mockClear();
+    });
+
+    it("ACP-02 e ACP-06: o admin edita o status num select com os cinco; diretoria e mentor veem o texto", () => {
+      const admin = tela(<Dashboard modo="completo" />, "admin", { dados: comRegistro() });
+      const [seletorBruno] = seletorDe(admin.vistos, "m2");
+      expect(seletorBruno?.props.options).toEqual([
+        { value: "pendente", label: "Pendente de contato" },
+        { value: "contatado", label: "Contato realizado" },
+        { value: "sem_resposta", label: "Sem resposta" },
+        { value: "aguardando", label: "Aguardando agendamento" },
+        { value: "agendado", label: "Agendado" },
+      ]);
+      expect(seletorBruno?.props.value).toBe("sem_resposta");
+      expect(seletorDe(admin.vistos, "m3")[0]?.props.value).toBe("pendente");
+      for (const papel of ["diretoria", "mentor"] as const) {
+        const leitura = tela(<Dashboard modo="completo" />, papel, { dados: comRegistro() });
+        expect(seletorDe(leitura.vistos, "m2"), papel).toHaveLength(0);
+        expect(risco(leitura.html), papel).toContain("Sem resposta");
+        expect(risco(leitura.html), papel).toContain("Pendente de contato");
+      }
+    });
+
+    it("ACP-03 e ACP-06: a coluna Último contato mostra a data gravada, ou —, e não é campo editável para nenhum papel", () => {
+      for (const papel of ["admin", "diretoria", "mentor"] as const) {
+        const html = risco(tela(<Dashboard modo="completo" />, papel, { dados: comRegistro() }).html);
+        expect(html, papel).toContain("Último contato");
+        expect(html, papel).toContain("10/11/2026");
+        expect(html, papel).toContain("—");
+        expect(html, papel).not.toMatch(/<input[^>]*type="date"/);
+      }
+    });
+
+    it("ACP-07: trocar para Contato realizado grava hoje por cima da data anterior", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-02T15:00:00Z"));
+      gravarAcompanhamento.mockResolvedValue({ ok: true, linhas: 1 });
+      const admin = tela(<Dashboard modo="completo" />, "admin", { dados: comRegistro() });
+      await handler(admin.vistos, "select", (p) => p.id === "acompanhamento-m2", "onChange")("contatado");
+      await vi.waitFor(() => expect(gravarAcompanhamento.mock.calls).toEqual([["m2", "2026-03-02", "contatado", "2026-12-02"]]));
+    });
+
+    it("ACP-07: trocar para outro status mantém a data gravada, ou null quando não havia", async () => {
+      gravarAcompanhamento.mockResolvedValue({ ok: true, linhas: 1 });
+      const admin = tela(<Dashboard modo="completo" />, "admin", { dados: comRegistro() });
+      await handler(admin.vistos, "select", (p) => p.id === "acompanhamento-m2", "onChange")("agendado");
+      await handler(admin.vistos, "select", (p) => p.id === "acompanhamento-m3", "onChange")("aguardando");
+      await vi.waitFor(() =>
+        expect(gravarAcompanhamento.mock.calls).toEqual([
+          ["m2", "2026-03-02", "agendado", "2026-11-10"],
+          ["m3", "2025-10-01", "aguardando", null],
+        ]),
+      );
+    });
+
+    it("ACP-11: a escrita que falha mostra o toast de erro e o select segue no valor gravado", async () => {
+      gravarAcompanhamento.mockResolvedValue({ ok: false, erro: "permission denied" });
+      const admin = tela(<Dashboard modo="completo" />, "admin", { dados: comRegistro() });
+      await handler(admin.vistos, "select", (p) => p.id === "acompanhamento-m2", "onChange")("agendado");
+      await vi.waitFor(() => expect(toastErro).toHaveBeenCalledWith("permission denied"));
+      expect(seletorDe(tela(<Dashboard modo="completo" />, "admin", { dados: comRegistro() }).vistos, "m2")[0]?.props.value).toBe("sem_resposta");
+    });
   });
 
   it("DATA-07: relação complementar que falhou vira aviso no topo, e o resto do Dashboard renderiza", () => {

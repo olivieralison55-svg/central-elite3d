@@ -8,6 +8,7 @@ import { SeloBusca } from "@/components/modules/comum/selo-busca";
 import { BotaoNovoMentorado } from "@/components/modules/mentorados/novo-mentorado";
 import { EncontroGrupo } from "@/components/modules/sessoes/grupo";
 import { type Ui, useDados, useNavegar, useSessao, useUi } from "@/components/shell/contexto";
+import { useEscrita } from "@/components/shell/use-escrita";
 import { AvisoRelacoes } from "@/components/shell/dados";
 import Alert from "@/components/ui/alert";
 import Badge from "@/components/ui/badge";
@@ -21,13 +22,15 @@ import SearchInput from "@/components/ui/search-input";
 import SectionLabel from "@/components/ui/section-label";
 import Select from "@/components/ui/select";
 import StatCard from "@/components/ui/stat-card";
+import { dataDoContato, STATUS_ACOMPANHAMENTO, type StatusAcompanhamento } from "@/lib/acompanhamento";
 import { INICIO_COBRANCA_NPS, LINK_PESQUISA_EXP, META_ADESAO_EXP, NIVEIS } from "@/lib/constantes";
+import { salvarAcompanhamento } from "@/lib/data/escritas";
 import type { Dataset, Relacao } from "@/lib/data/esquemas";
 import { fmtD, hojeSP } from "@/lib/datas";
 import { linkWhatsapp } from "@/lib/links";
 import { type ChaveAviso, type Contagem, focoDoAviso, type Matriz, matrizMentores } from "@/lib/matriz";
 import { fmtBRL } from "@/lib/moeda";
-import { type ItemAtencao, type Painel, painel, type Proxima } from "@/lib/painel";
+import { type ItemAtencao, type Painel, painel, type Proxima, type Risco } from "@/lib/painel";
 import { type Encontro, ETAPA_IMPLEMENTACAO } from "@/lib/sessoes";
 
 // Dashboard e Acompanhamento (index.html:1474–1800, mapeamento §3.1). As regras moram em
@@ -300,6 +303,26 @@ function ListaAtencao<T>({
   );
 }
 
+// ACP-06: quem tem `editarMentorado` troca o status; os outros leem o texto. A data do último
+// contato nunca é editável: `dataDoContato` a decide pelo status novo (ACP-07). Sem estado local:
+// se a escrita falha, o select continua no valor gravado (ACP-11).
+function StatusDoAcompanhamento({ item }: { item: Risco }) {
+  const { pode } = useSessao();
+  const { status, ultimoContato } = item.acompanhamento;
+  const { executar, ocupado } = useEscrita(
+    "editarMentorado",
+    (novo: StatusAcompanhamento) => salvarAcompanhamento(item.mentorado.id, item.ref, novo, dataDoContato(novo, ultimoContato, hojeSP())),
+    "Acompanhamento atualizado",
+  );
+  if (!pode("editarMentorado")) return <>{STATUS_ACOMPANHAMENTO.find((s) => s.valor === status)?.rotulo ?? status}</>;
+  const opcoes = STATUS_ACOMPANHAMENTO.map((s) => ({ value: s.valor, label: s.rotulo }));
+  const mudar = (valor: string) => {
+    const novo = STATUS_ACOMPANHAMENTO.find((s) => s.valor === valor);
+    if (novo) void executar(novo.valor);
+  };
+  return <Select id={`acompanhamento-${item.mentorado.id}`} options={opcoes} value={status} disabled={ocupado} onChange={mudar} />;
+}
+
 function Listas({ listas }: { listas: Painel["listas"] }) {
   const { orfas, risco, semImplementacao, semSubida, npsPend } = listas;
   return (
@@ -330,6 +353,8 @@ function Listas({ listas }: { listas: Painel["listas"] }) {
         colunas={[
           { key: "mentorado", header: "Mentorado", render: (r) => <LinkFicha id={r.mentorado.id} aba="sessoes">{r.mentorado.nome}</LinkFicha> },
           { key: "ultima", header: "Última sessão", render: (r) => (r.ultima ? fmtD(r.ultima) : `nunca · fechou ${fmtD(r.mentorado.data_fechamento)}`) },
+          { key: "status", header: "Status do acompanhamento", render: (r) => <StatusDoAcompanhamento item={r} /> },
+          { key: "contato", header: "Último contato", render: (r) => fmtD(r.acompanhamento.ultimoContato) },
           {
             key: "acao",
             header: "",
