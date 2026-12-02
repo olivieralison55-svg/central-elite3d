@@ -457,18 +457,45 @@ describe("escritas de mentorado W11–W14 (WRITE-01, WRITE-02, OPS-13, OPS-15)",
 
   it("W12: situacao, pausado_em (hoje se vazio) e retorno_previsto; fora de 'pausado', as duas datas vão nulas", async () => {
     const casos = [
-      [{ situacao: "pausado", pausado_em: "", retorno_previsto: "" }, { situacao: "pausado", pausado_em: "2026-10-14", retorno_previsto: null }],
+      [{ situacao: "pausado", pausado_em: "", retorno_previsto: "" }, { situacao: "pausado", pausado_em: "2026-10-14", retorno_previsto: null, plano_contratado: null }],
       [
         { situacao: "pausado", pausado_em: "2026-09-01", retorno_previsto: "2026-12-01" },
-        { situacao: "pausado", pausado_em: "2026-09-01", retorno_previsto: "2026-12-01" },
+        { situacao: "pausado", pausado_em: "2026-09-01", retorno_previsto: "2026-12-01", plano_contratado: null },
       ],
-      [{ situacao: "ativo", pausado_em: "2026-09-01", retorno_previsto: "2026-12-01" }, { situacao: "ativo", pausado_em: null, retorno_previsto: null }],
+      [
+        { situacao: "ativo", pausado_em: "2026-09-01", retorno_previsto: "2026-12-01" },
+        { situacao: "ativo", pausado_em: null, retorno_previsto: null, plano_contratado: null },
+      ],
     ] as const;
     for (const [campos, payload] of casos) {
       const f = clienteFalso();
       expect(await salvarSituacao("m4", campos, "2026-10-14", f.db), campos.situacao).toEqual({ ok: true, linhas: 1 });
       expect(f.pedidos, JSON.stringify(campos)).toEqual([[["from", "mentorados"], ["update", payload], ["eq", "id", "m4"], ["select", "id"]]]);
     }
+  });
+
+  it("SIT-06: 'migrado' grava o plano aparado e zera as datas da pausa", async () => {
+    const f = clienteFalso();
+    const campos = { situacao: "migrado", pausado_em: "2026-09-01", retorno_previsto: "2026-12-01", plano_contratado: "  Vitalício " };
+    expect(await salvarSituacao("m4", campos, "2026-10-14", f.db)).toEqual({ ok: true, linhas: 1 });
+    expect(f.pedidos).toEqual([
+      [["from", "mentorados"], ["update", { situacao: "migrado", pausado_em: null, retorno_previsto: null, plano_contratado: "Vitalício" }], ["eq", "id", "m4"], ["select", "id"]],
+    ]);
+  });
+
+  it.each(["ativo", "pausado", "cancelado"])("SIT-07: '%s' grava plano_contratado nulo mesmo com plano no formulário", async (situacao) => {
+    const f = clienteFalso();
+    await salvarSituacao("m4", { situacao, pausado_em: null, retorno_previsto: null, plano_contratado: "Vitalício" }, "2026-10-14", f.db);
+    const [, [, payload]] = f.pedidos[0] as [unknown, [string, { plano_contratado: string | null }]];
+    expect(payload.plano_contratado).toBeNull();
+  });
+
+  it("SIT-08: 'pausado' mantém pausado_em e retorno_previsto como antes, ao lado do plano nulo", async () => {
+    const f = clienteFalso();
+    await salvarSituacao("m4", { situacao: "pausado", pausado_em: "2026-09-01", retorno_previsto: "2026-12-01" }, "2026-10-14", f.db);
+    expect(f.pedidos).toEqual([
+      [["from", "mentorados"], ["update", { situacao: "pausado", pausado_em: "2026-09-01", retorno_previsto: "2026-12-01", plano_contratado: null }], ["eq", "id", "m4"], ["select", "id"]],
+    ]);
   });
 
   it("W13: delete().eq('id', id).select('id')", async () => {

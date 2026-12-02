@@ -264,6 +264,8 @@ export interface SituacaoMentorado {
   situacao: string;
   pausado_em: string | null;
   retorno_previsto: string | null;
+  // 20261124a_situacao_migrado.sql: o plano só vale em `migrado`.
+  plano_contratado?: string | null;
 }
 
 // W14: o formulário de Novo mentorado, com nome e e-mail já validados e normalizados.
@@ -323,13 +325,15 @@ export async function adotarOrfas(mentoradoId: string, db: SupabaseClient = clie
 }
 
 // W12 (index.html:3533): só "pausado" guarda as datas, e a pausa sem data vale hoje. `hoje` vem
-// de quem chama, lido na hora: o relógio fica fora da porta (AD-007).
+// de quem chama, lido na hora: o relógio fica fora da porta (AD-007). Só "migrado" guarda o plano
+// contratado, aparado; as outras situações o limpam (SIT-06, SIT-07).
 export function salvarSituacao(id: string, campos: SituacaoMentorado, hoje: string, db: SupabaseClient = cliente()): Promise<ResultadoEscrita> {
   const pausado = campos.situacao === "pausado";
   const payload = {
     situacao: campos.situacao,
     pausado_em: pausado ? campos.pausado_em || hoje : null,
     retorno_previsto: pausado ? ouNulo(campos.retorno_previsto) : null,
+    plano_contratado: campos.situacao === "migrado" ? campos.plano_contratado?.trim() || null : null,
   };
   return conferir("mentorados", db.from("mentorados").update(payload).eq("id", id).select("id"));
 }

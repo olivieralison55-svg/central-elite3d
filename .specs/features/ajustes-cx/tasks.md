@@ -198,11 +198,11 @@ T36 → T37 → T38 → T39
 
 **Done when**:
 
-- [ ] `migrado` + `'  Vitalício '` grava `'Vitalício'`
-- [ ] `ativo`, `pausado` e `cancelado` gravam `plano_contratado: null` (um teste por valor)
-- [ ] `pausado` mantém `pausado_em` e `retorno_previsto` como hoje
-- [ ] Gate check passes: Quick
-- [ ] Test count: 897 → 902
+- [x] `migrado` + `'  Vitalício '` grava `'Vitalício'`
+- [x] `ativo`, `pausado` e `cancelado` gravam `plano_contratado: null` (um teste por valor)
+- [x] `pausado` mantém `pausado_em` e `retorno_previsto` como hoje
+- [x] Gate check passes: Quick
+- [x] Test count: 897 → 902
 
 **Tests**: unit
 **Gate**: quick
