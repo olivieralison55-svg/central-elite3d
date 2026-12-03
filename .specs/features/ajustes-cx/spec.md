@@ -253,7 +253,7 @@ de dois indicadores (implementação e marcos) e quer um indicador de engajament
 | SIT-02 | P1: Migrado | Tasks | Done |
 | SIT-03 | P1: Migrado | Tasks | Done |
 | SIT-04 | P1: Migrado | Tasks | Done |
-| SIT-05 | P1: Migrado | Tasks | Pending |
+| SIT-05 | P1: Migrado | Tasks | Done |
 | SIT-06 | P1: Migrado | Tasks | Done |
 | SIT-07 | P1: Migrado | Tasks | Done |
 | SIT-08 | P1: Migrado | Tasks | Done |

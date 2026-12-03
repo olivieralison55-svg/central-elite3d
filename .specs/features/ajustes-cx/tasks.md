@@ -145,7 +145,7 @@ T36 → T37 → T38 → T39
 - [x] `situacao in ('ativo','pausado','cancelado','migrado')`
 - [x] `situacao = 'migrado'` com plano nulo, `''` ou `'  '` é recusado; com `'Vitalício'` passa
 - [x] Idempotente (roda duas vezes sem erro)
-- [ ] Aplicar em produção só com o ok explícito do Lucas
+- [x] Aplicado em produção em 03/12/2026 com o ok do Lucas
 - [x] Gate check passes: Build
 - [x] Test count: 895 → 895
 
@@ -393,7 +393,7 @@ T36 → T37 → T38 → T39
 - [x] Sem `google_event_id`: some e nada entra
 - [x] Sessão inexistente ou recusada: exceção e nenhum descarte
 - [x] Descartar o mesmo evento duas vezes não duplica (`on conflict do nothing`)
-- [ ] Aplicar em produção só com o ok explícito do Lucas
+- [x] Aplicado em produção em 03/12/2026 com o ok do Lucas
 - [x] Gate check passes: Build
 - [x] Test count: 915 → 915
 
@@ -449,7 +449,7 @@ T36 → T37 → T38 → T39
 
 - [x] Evento descartado não cria nem atualiza sessão
 - [x] Falha na consulta derruba a rodada com erro
-- [ ] `deno check` sem erro; invocação manual devolve `descartadas` (`deno check --node-modules-dir=none` sem erro; a invocação manual exige deploy, pendente do ok do Lucas)
+- [x] `deno check` sem erro; invocação manual devolve `descartadas` (deploy e invocação em 03/12/2026: HTTP 200, `descartadas: 0`)
 - [x] Gate check passes: Build
 - [x] Test count: 916 → 916
 
@@ -532,7 +532,7 @@ T36 → T37 → T38 → T39
 
 - [x] Status fora dos 5 é recusado
 - [x] Excluir o mentorado leva a linha
-- [ ] Aplicar em produção só com o ok explícito do Lucas
+- [x] Aplicado em produção em 03/12/2026 com o ok do Lucas
 - [x] Gate check passes: Build
 - [x] Test count: 920 → 920
 
@@ -727,7 +727,7 @@ T36 → T37 → T38 → T39
 
 - [x] Sem policy de `update` e `delete`
 - [x] Excluir a sessão ou o mentorado leva as tentativas
-- [ ] Aplicar em produção só com o ok explícito do Lucas
+- [x] Aplicado em produção em 03/12/2026 com o ok do Lucas
 - [x] Gate check passes: Build
 - [x] Test count: 941 → 941
 
