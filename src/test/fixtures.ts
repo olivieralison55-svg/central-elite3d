@@ -281,6 +281,8 @@ export function datasetDeTeste(): Dataset {
     validacoes: [],
     validacaoLojas: [],
     validacaoEventos: [],
+    acompanhamentos: [],
+    npsEnvios: [],
     mentores: [...MENTORES_CADASTRO],
   };
 }

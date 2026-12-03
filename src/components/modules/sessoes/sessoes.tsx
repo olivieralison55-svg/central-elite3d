@@ -7,10 +7,12 @@ import { CabecalhoOrdenavel, ordemEscolhida } from "@/components/modules/comum/o
 import { SeloBusca } from "@/components/modules/comum/selo-busca";
 import { BotaoNovoMentorado } from "@/components/modules/mentorados/novo-mentorado";
 import { type Ui, useDados, useSessao, useUi } from "@/components/shell/contexto";
+import { useEscrita } from "@/components/shell/use-escrita";
 import Alert from "@/components/ui/alert";
 import Badge from "@/components/ui/badge";
 import Button from "@/components/ui/button";
 import { Section } from "@/components/ui/card";
+import ConfirmDialog from "@/components/ui/confirm-dialog";
 import DataTable, { type Column } from "@/components/ui/data-table";
 import EmptyState from "@/components/ui/empty-state";
 import PageHeader from "@/components/ui/page-header";
@@ -21,6 +23,7 @@ import Select from "@/components/ui/select";
 import { ordemDaEtapa } from "@/lib/constantes";
 import { mentoresDaTela } from "@/lib/mentores";
 import type { Sessao } from "@/lib/data/esquemas";
+import { delSessao } from "@/lib/data/escritas";
 import { fmtD } from "@/lib/datas";
 import { marcadorDeLinhas } from "@/lib/matriz";
 import { nomeDe } from "@/lib/mentorados";
@@ -51,8 +54,16 @@ export default function Sessoes() {
   const marca = marcadorDeLinhas(dados.sessoes);
   const podeCriar = pode("criarSessao");
   const [encontroAberto, setEncontroAberto] = useState<Encontro | null>(null);
+  const [excluindo, setExcluindo] = useState<Sessao | null>(null);
+  // AGD-01 a AGD-05: só a fila "Aguardando confirmação" exclui, e só quem tem `excluir`. A rpc também
+  // descarta o evento do Google, para o sync não recriar a sessão (AD-014).
+  const excluir = useEscrita("excluir", (id: string) => delSessao(id), "Sessão excluída");
+  const confirmarExclusao = async () => {
+    if (!excluindo || !(await excluir.executar(excluindo.id))) return;
+    setExcluindo(null);
+  };
 
-  const colunas1a1 = (tabela: string): Column<Sessao>[] => [
+  const colunas1a1 = (tabela: string, comExcluir: boolean): Column<Sessao>[] => [
     { key: "data", header: <CabecalhoOrdenavel tabela={tabela} campo="data" rotulo="Data" />, render: (s) => <DataHora data={s.data} hora={s.hora} /> },
     {
       key: "mentorado",
@@ -83,6 +94,19 @@ export default function Sessoes() {
     { key: "mentor", header: <CabecalhoOrdenavel tabela={tabela} campo="mentor" rotulo="Mentor" />, render: (s) => s.mentor || "—" },
     { key: "status", header: "Status", render: (s) => <StatusSessao status={s.status} /> },
     { key: "links", header: "Links", render: (s) => <LinksSessao links={s} /> },
+    ...(comExcluir
+      ? [
+          {
+            key: "excluir",
+            header: "Excluir",
+            render: (s: Sessao) => (
+              <Button variant="outline" size="sm" className="text-danger" data-escrita="W05" aria-label={`Excluir a sessão ${s.etapa ?? ""} de ${nome(s.mentorado_id)}`} onClick={() => setExcluindo(s)}>
+                Excluir
+              </Button>
+            ),
+          },
+        ]
+      : []),
   ];
   const colunasGrupo = (tabela: string): Column<Encontro>[] => [
     {
@@ -164,7 +188,7 @@ export default function Sessoes() {
             });
             return (
               <Section key={bloco.chave} title={bloco.titulo} count={linhas.length}>
-                {linhas.length ? <DataTable columns={colunas1a1(tabela)} rows={linhas} rowKey={(s) => s.id} /> : <EmptyState title="Nada por aqui." />}
+                {linhas.length ? <DataTable columns={colunas1a1(tabela, bloco.chave === "aguardando" && pode("excluir"))} rows={linhas} rowKey={(s) => s.id} /> : <EmptyState title="Nada por aqui." />}
               </Section>
             );
           })}
@@ -193,6 +217,15 @@ export default function Sessoes() {
         </section>
       )}
       <EncontroGrupo encontro={encontroAberto} onClose={() => setEncontroAberto(null)} />
+      <ConfirmDialog
+        open={excluindo !== null}
+        title="Excluir sessão"
+        description={`Excluir a sessão ${excluindo?.etapa ?? ""} de ${nome(excluindo?.mentorado_id ?? null)}, de ${fmtD(excluindo?.data ?? null)}? A ação não pode ser desfeita.`}
+        confirmLabel="Excluir sessão"
+        busy={excluir.ocupado}
+        onConfirm={() => void confirmarExclusao().catch((erro: unknown) => console.error("[central-elite3d] excluir sessão", erro))}
+        onClose={() => setExcluindo(null)}
+      />
     </div>
   );
 }

@@ -129,12 +129,12 @@ describe("tela Mentorados (OPS-10, UI-06, UI-07, WRITE-09)", () => {
   it("OPS-10: filtro e busca: o filtro grava statusFin, a busca grava q, e a lista mostra o que os dois deixaram, com o selo", () => {
     const admin = tela("admin");
     const segmentos = props(admin.vistos, "filtro");
-    expect(segmentos.items).toEqual(["Todos", "Somente ativos", "Somente pausados", "Somente cancelados", "Cadastro incompleto", "Contrato pendente"]);
+    expect(segmentos.items).toEqual(["Todos", "Somente ativos", "Somente pausados", "Somente cancelados", "Somente migrados", "Cadastro incompleto", "Contrato pendente"]);
     expect(segmentos.value).toBe("Todos");
     chamar(segmentos.onChange, "Cadastro incompleto");
     chamar(props(admin.vistos, "busca").onChange, { target: { value: "bruno" } });
     expect(admin.mudancas).toEqual([filtro({ statusFin: "incompletos" }), filtro({ q: "bruno" })]);
-    expect(props(tela("mentor").vistos, "filtro").items).toEqual(["Todos", "Somente ativos", "Somente pausados", "Somente cancelados", "Cadastro incompleto"]);
+    expect(props(tela("mentor").vistos, "filtro").items).toEqual(["Todos", "Somente ativos", "Somente pausados", "Somente cancelados", "Somente migrados", "Cadastro incompleto"]);
 
     const busca = tela("admin", filtro({ q: "bruno" })).html;
     expect(ids(busca)).toEqual(["m2"]);
@@ -143,6 +143,34 @@ describe("tela Mentorados (OPS-10, UI-06, UI-07, WRITE-09)", () => {
     const incompletos = tela("admin", filtro({ statusFin: "incompletos" }));
     expect(ids(incompletos.html)).toEqual(["m3"]);
     expect(props(incompletos.vistos, "filtro").value).toBe("Cadastro incompleto");
+  });
+
+  it("SIT-10: a opção 'Somente migrados' lista só o migrado da fixture", () => {
+    const dados = datasetDeTeste();
+    dados.mentorados = dados.mentorados.map((m) => (m.id === "m2" ? { ...m, situacao: "migrado", plano_contratado: "Vitalício" } : m));
+    const ver = (ui: Partial<Ui>) =>
+      renderTela(
+        <UiContexto.Provider value={{ ui: { ...UI_INICIAL, ...ui }, mudar: () => undefined }}>
+          <Mentorados />
+        </UiContexto.Provider>,
+        { papel: "admin", dados },
+      );
+    expect(ids(ver(filtro({ statusFin: "migrados" })))).toEqual(["m2"]);
+    expect(ids(ver(filtro({ statusFin: "ativos" })))).toEqual(["m1", "m3"]);
+  });
+
+  it("SIT-09: o migrado aparece com o nome sem alteração e o selo 'migrado'", () => {
+    const dados = datasetDeTeste();
+    dados.mentorados = dados.mentorados.map((m) => (m.id === "m2" ? { ...m, situacao: "migrado", plano_contratado: "Vitalício" } : m));
+    const html = renderTela(
+      <UiContexto.Provider value={{ ui: { ...UI_INICIAL, ...filtro({ statusFin: "migrados" }) }, mudar: () => undefined }}>
+        <Mentorados />
+      </UiContexto.Provider>,
+      { papel: "admin", dados },
+    );
+    const [bruno] = linhas(html);
+    expect(bruno).toContain('href="/mentorado/m2">Bruno Dias</a>');
+    expect(bruno).toContain(">migrado</span>");
   });
 
   it("Ficha criada pela Lia: a linha vem marcada e explica o que falta; o nome do banco sai escapado", () => {

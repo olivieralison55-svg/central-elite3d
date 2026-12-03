@@ -33,7 +33,9 @@ function clienteFalso({ registros = [ALVO], gravaram = [] } = {}) {
     };
     return q;
   };
-  return { db: { from, rpc: async () => ({ data: 0, error: null }) }, pedidos };
+  // A rpc também é um pedido: `relacao` é o nome dela, `dados` os argumentos.
+  const rpc = async (relacao, dados) => (pedidos.push({ relacao, operacao: "rpc", filtros: [], dados }), { data: 0, error: null });
+  return { db: { from, rpc }, pedidos };
 }
 
 const ws = (lista) => lista.map((e) => e.w);
@@ -113,7 +115,7 @@ describe("sonda do RLS (GATE-08, SEC-02)", () => {
     expect(pedidos[0].relacao).toBe("mentorados_basic");
     const escritas = pedidos.filter((p) => p.operacao !== "select");
     expect(escritas.find((p) => p.relacao === "mentorados" && p.operacao === "delete")?.filtros).toEqual([["id", "zzq1"]]);
-    expect(escritas.find((p) => p.relacao === "sessoes" && p.operacao === "delete")?.filtros).toEqual([["id", "sessoes-1"]]);
+    expect(escritas.find((p) => p.relacao === "excluir_sessao" && p.operacao === "rpc")?.dados).toEqual({ p_id: "sessoes-1" });
     expect(escritas.find((p) => p.relacao === "parcelas" && p.operacao === "update")?.filtros).toEqual([["id", "parcelas-1"]]);
     expect(escritas.find((p) => p.relacao === "mentorados" && p.operacao === "update")?.dados).toMatchObject({ nome: NOME_ALVO, email: EMAIL_ALVO });
     expect(escritas.find((p) => p.relacao === "sessoes" && p.operacao === "insert")?.dados).toEqual([expect.objectContaining({ mentorado_id: "zzq1", data: "2099-12-31", hora: "23:59" })]);

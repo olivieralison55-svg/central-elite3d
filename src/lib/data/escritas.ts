@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
+import type { StatusAcompanhamento } from "@/lib/acompanhamento";
 import { ordemDaEtapa } from "@/lib/constantes";
 
 import { cliente } from "./cliente";
@@ -112,9 +113,21 @@ export function confirmarSessao(id: string, mentor: string, db: SupabaseClient =
   return conferir("sessoes", db.from("sessoes").update({ status: "Concluída", mentor }).eq("id", id).select("id"));
 }
 
-// W05 (index.html:3677).
-export function delSessao(id: string, db: SupabaseClient = cliente()): Promise<ResultadoEscrita> {
-  return conferir("sessoes", db.from("sessoes").delete().eq("id", id).select("id"));
+// W05 (index.html:3677): a rpc excluir_sessao apaga a linha e descarta o evento do Google na mesma
+// transação, para o sync não recriá-la (AGD-04, AGD-07). Ela devolve o id apagado; sem id, nada saiu.
+const SESSAO_EXCLUIDA = z.string().min(1);
+export async function delSessao(id: string, db: SupabaseClient = cliente()): Promise<ResultadoEscrita> {
+  const { data, error } = await db.rpc("excluir_sessao", { p_id: id });
+  if (error) {
+    console.error("[central-elite3d] excluir_sessao", error);
+    return { ok: false, erro: error.message };
+  }
+  const excluida = SESSAO_EXCLUIDA.safeParse(data);
+  if (!excluida.success) {
+    console.error("[central-elite3d] excluir_sessao: schema mismatch", excluida.error.issues);
+    return { ok: false, erro: "A exclusão não confirmou a sessão apagada." };
+  }
+  return { ok: true, linhas: 1 };
 }
 
 // W09: a evolução de um marco. A rota simples grava só status e data; a rica leva também o teste
@@ -174,6 +187,32 @@ export function salvarMarco(mentoradoId: string, marcoId: string, evolucao: Evol
         }
       : simples;
   return conferir("mentorado_marcos", db.from("mentorado_marcos").upsert(payload, { onConflict: "mentorado_id,marco_id" }).select("mentorado_id"));
+}
+
+// Acompanhamento de "sem sessão há +30 dias" (ACP-08): uma linha por mentorado, o último a gravar
+// vence. Só esta tabela: nada em `mentorados` nem em `sessoes` (ACP-09). A data chega pronta de
+// `dataDoContato` e o status do select.
+export function salvarAcompanhamento(
+  mentoradoId: string,
+  referencia: string,
+  status: StatusAcompanhamento,
+  ultimoContato: string | null,
+  db: SupabaseClient = cliente(),
+): Promise<ResultadoEscrita> {
+  return conferir(
+    "acompanhamento_sem_sessao",
+    db
+      .from("acompanhamento_sem_sessao")
+      .upsert({ mentorado_id: mentoradoId, referencia, status, ultimo_contato: ultimoContato }, { onConflict: "mentorado_id" })
+      .select("mentorado_id"),
+  );
+}
+
+// Tentativa de envio da pesquisa de sessão (NPS-05, NPS-09, NPS-10): sempre uma linha nova, a tabela
+// é append-only (sem update nem delete). `enviadoEm` é o dia de quem chama (AD-007); o `enviado_por`
+// o banco preenche com auth.uid().
+export function registrarEnvioNps(mentoradoId: string, sessaoId: string, enviadoEm: string, db: SupabaseClient = cliente()): Promise<ResultadoEscrita> {
+  return conferir("nps_envios", db.from("nps_envios").insert({ mentorado_id: mentoradoId, sessao_id: sessaoId, enviado_em: enviadoEm }).select("id"));
 }
 
 // W10 (index.html:3396): a chave é o `mentorado_id`. O `conteudo` chega do sanitizador e o
@@ -264,6 +303,8 @@ export interface SituacaoMentorado {
   situacao: string;
   pausado_em: string | null;
   retorno_previsto: string | null;
+  // 20261124a_situacao_migrado.sql: o plano só vale em `migrado`.
+  plano_contratado?: string | null;
 }
 
 // W14: o formulário de Novo mentorado, com nome e e-mail já validados e normalizados.
@@ -323,13 +364,15 @@ export async function adotarOrfas(mentoradoId: string, db: SupabaseClient = clie
 }
 
 // W12 (index.html:3533): só "pausado" guarda as datas, e a pausa sem data vale hoje. `hoje` vem
-// de quem chama, lido na hora: o relógio fica fora da porta (AD-007).
+// de quem chama, lido na hora: o relógio fica fora da porta (AD-007). Só "migrado" guarda o plano
+// contratado, aparado; as outras situações o limpam (SIT-06, SIT-07).
 export function salvarSituacao(id: string, campos: SituacaoMentorado, hoje: string, db: SupabaseClient = cliente()): Promise<ResultadoEscrita> {
   const pausado = campos.situacao === "pausado";
   const payload = {
     situacao: campos.situacao,
     pausado_em: pausado ? campos.pausado_em || hoje : null,
     retorno_previsto: pausado ? ouNulo(campos.retorno_previsto) : null,
+    plano_contratado: campos.situacao === "migrado" ? campos.plano_contratado?.trim() || null : null,
   };
   return conferir("mentorados", db.from("mentorados").update(payload).eq("id", id).select("id"));
 }

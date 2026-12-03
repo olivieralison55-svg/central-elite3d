@@ -131,13 +131,27 @@ const SITUACOES = [
   { value: "ativo", label: "Ativo" },
   { value: "pausado", label: "Pausado" },
   { value: "cancelado", label: "Cancelado" },
+  { value: "migrado", label: "Migrado" },
 ];
 
-// W12: as datas da pausa só existem em "pausado".
+// W12: as datas da pausa só existem em "pausado", e o plano contratado só em "migrado" (SIT-02, SIT-03).
 function FormSituacao({ mentorado: m }: { mentorado: Mentorado }) {
-  const [campos, setCampos] = useState<SituacaoMentorado>(() => ({ situacao: situacaoDe(m), pausado_em: m.pausado_em ?? "", retorno_previsto: m.retorno_previsto ?? "" }));
+  const [campos, setCampos] = useState<SituacaoMentorado>(() => ({
+    situacao: situacaoDe(m),
+    pausado_em: m.pausado_em ?? "",
+    retorno_previsto: m.retorno_previsto ?? "",
+    plano_contratado: m.plano_contratado ?? undefined,
+  }));
   // A pausa sem data vale hoje, lido na hora de gravar (EDGE-03).
   const { executar, ocupado } = useEscrita("editarMentorado", (situacao: SituacaoMentorado) => salvarSituacao(m.id, situacao, hojeSP()), "Situação atualizada");
+  // O banco também recusa `migrado` sem plano (SIT-05); aqui o operador vê o motivo antes (SIT-04).
+  const salvar = async () => {
+    if (campos.situacao === "migrado" && !campos.plano_contratado?.trim()) {
+      toast.error("Informe o plano contratado");
+      return;
+    }
+    await executar(campos);
+  };
   const data = (campo: "pausado_em" | "retorno_previsto") => (e: ChangeEvent<HTMLInputElement>) => setCampos((atual) => ({ ...atual, [campo]: e.target.value }));
   return (
     <section className="space-y-3 border-t border-line pt-4">
@@ -156,8 +170,13 @@ function FormSituacao({ mentorado: m }: { mentorado: Mentorado }) {
             </FormField>
           </>
         )}
+        {campos.situacao === "migrado" && (
+          <FormField label="Plano contratado" htmlFor="ficha-plano_contratado">
+            <Input id="ficha-plano_contratado" value={campos.plano_contratado ?? ""} onChange={(e) => setCampos((atual) => ({ ...atual, plano_contratado: e.target.value }))} />
+          </FormField>
+        )}
       </div>
-      <Button size="sm" loading={ocupado} data-escrita="W12" onClick={() => void executar(campos).catch((erro: unknown) => console.error("[central-elite3d] salvar situação", erro))}>
+      <Button size="sm" loading={ocupado} data-escrita="W12" onClick={() => void salvar().catch((erro: unknown) => console.error("[central-elite3d] salvar situação", erro))}>
         Salvar situação
       </Button>
     </section>

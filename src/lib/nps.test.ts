@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import { datasetDeTeste } from "@/test/fixtures";
 
-import type { ExpResposta, Mentorado, NpsResposta } from "./data/esquemas";
+import type { ExpResposta, Mentorado, NpsEnvio, NpsResposta } from "./data/esquemas";
 import {
   chavePeriodo,
+  estadoEnvio,
   fmtMedia,
   fmtNps,
   linhaDoPeriodo,
+  mensagemNps,
   mediaNps,
   mentoresDoNps,
   ORDEM_RESPOSTAS,
@@ -228,5 +230,54 @@ describe("Pesquisa de Experiência (GER-02, mapeamento §3.9)", () => {
 
   it("sem resposta não há NaN: tudo vazio", () => {
     expect(resumoExperiencia([])).toEqual({ nps: null, media: null, respostas: 0, indice: null, itens: [], clareza: { sim: 0, parcial: 0, nao: 0, pctSim: 0 } });
+  });
+});
+
+describe("estado do envio da pesquisa de uma sessão (NPS-06, NPS-07, NPS-09, NPS-10, NPS-11, NPS-12)", () => {
+  const envio = (sessao_id: string, enviado_em: string): NpsEnvio => ({ id: `${sessao_id}-${enviado_em}`, mentorado_id: "m1", sessao_id, enviado_em });
+  const HOJE = "2026-11-30";
+
+  it("NPS-11: sem tentativa é pendente de envio, com 0 tentativas", () => {
+    expect(estadoEnvio([], "s1", HOJE)).toEqual({ estado: "pendente_envio", tentativas: 0, ultimo: null });
+  });
+
+  it("NPS-06: tentativa de hoje (0 dias) e de 9 dias atrás ainda aguardam", () => {
+    expect(estadoEnvio([envio("s1", "2026-11-30")], "s1", HOJE)).toEqual({ estado: "aguardando", tentativas: 1, ultimo: "2026-11-30" });
+    expect(estadoEnvio([envio("s1", "2026-11-21")], "s1", HOJE).estado).toBe("aguardando");
+  });
+
+  it("NPS-07: tentativa de 10 dias atrás pede recontato", () => {
+    expect(estadoEnvio([envio("s1", "2026-11-20")], "s1", HOJE)).toEqual({ estado: "recontatar", tentativas: 1, ultimo: "2026-11-20" });
+  });
+
+  it("NPS-09 e NPS-10: a segunda tentativa recomeça a contagem e soma ao número de tentativas", () => {
+    const envios = [envio("s1", "2026-11-10"), envio("s1", "2026-11-25")];
+    expect(estadoEnvio(envios, "s1", HOJE)).toEqual({ estado: "aguardando", tentativas: 2, ultimo: "2026-11-25" });
+  });
+
+  it("NPS-12: tentativa de outra sessão não conta", () => {
+    expect(estadoEnvio([envio("s0", "2026-11-29")], "s1", HOJE)).toEqual({ estado: "pendente_envio", tentativas: 0, ultimo: null });
+  });
+});
+
+describe("mensagem padrão da pesquisa (NPS-02)", () => {
+  it("usa o primeiro nome, a etapa, o mentor e o link", () => {
+    expect(mensagemNps("Ana Paula Souza", "Checkup 2", "Luan", "https://forms.gle/x")).toBe(
+      "Oi, Ana! Como foi a sua sessão de Checkup 2 com Luan? Responder leva 1 minuto: https://forms.gle/x",
+    );
+  });
+
+  it("etapa nula sai da frase, sem 'null'", () => {
+    expect(mensagemNps("Ana", null, "Luan", "https://forms.gle/x")).toBe("Oi, Ana! Como foi a sua sessão com Luan? Responder leva 1 minuto: https://forms.gle/x");
+  });
+
+  it("mentor nulo sai da frase, sem 'null'", () => {
+    expect(mensagemNps("Ana", "Checkup 2", null, "https://forms.gle/x")).toBe("Oi, Ana! Como foi a sua sessão de Checkup 2? Responder leva 1 minuto: https://forms.gle/x");
+  });
+
+  it("etapa e mentor nulos e nome vazio não deixam 'null' nem vírgula solta", () => {
+    const texto = mensagemNps("  ", null, null, "https://forms.gle/x");
+    expect(texto).toBe("Oi! Como foi a sua sessão? Responder leva 1 minuto: https://forms.gle/x");
+    expect(texto).not.toContain("null");
   });
 });

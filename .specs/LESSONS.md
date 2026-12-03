@@ -14,17 +14,23 @@ _none_
 
 Seen once or not yet corroborated. Tracked, not trusted.
 
-### L-001 - When a failed read must show an error, test it with the failed relation returning zero rows: a fixture that keeps rows populated lets 'error only if data exists' survive.
-- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `src/components/modules` · harmful: 0
-- features: migracao-nextjs
-- evidence: sensor9 m8 src/components/modules/financeiro/financeiro.tsx:280 (src/components/modules)
-- last seen: 2026-10-15T11:17:13Z
+### L-003 - Assert each new table cell by its exact value in its own row, using fixture values that no other column of that row shares
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `components` · harmful: 0
+- features: ajustes-cx
+- evidence: M10,M11 src/components/modules/dashboard/dashboard.tsx:459-460 (components)
+- last seen: 2026-12-02T14:10:35Z
 
-### L-002 - Keep tasks.md Test count lines equal to the measured count of each task commit; estimates left in place fail G1.2 and the final-count check at verification.
-- signal: `gate_fail` · recurrence: 1 feature(s) · scope: `.specs` · harmful: 0
-- features: migracao-nextjs
-- evidence: validation.md Fix 1 (G1.2) (.specs)
-- last seen: 2026-10-15T11:17:13Z
+### L-004 - Every displayed value an AC names needs an exact-value render assertion, not only the pure function that computes it
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `components` · harmful: 0
+- features: ajustes-cx
+- evidence: NPS-10 src/components/modules/dashboard/dashboard.test.tsx:443 (components)
+- last seen: 2026-12-02T14:10:35Z
+
+### L-005 - A diagnostic query must return the population the AC names; filter to the subset in a separate column, not a WHERE
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `scripts/diagnostico` · harmful: 0
+- features: ajustes-cx
+- evidence: MRC-01 scripts/diagnostico/marcos.sql:37 (scripts/diagnostico)
+- last seen: 2026-12-02T14:10:36Z
 
 ## Quarantined (failed when applied - ignore)
 

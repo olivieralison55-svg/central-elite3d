@@ -57,7 +57,7 @@ export async function carregarTudo(papel: Papel, usuarioId: string, db: Supabase
     ? primeira("nps_analises", db.from("nps_analises").select("*").order("gerado_em", { ascending: false }).limit(1), ESQUEMAS.nps_analises)
     : primeira("analise_ia_mentor", db.rpc("analise_ia_mentor"), ESQUEMAS.analise_ia_mentor);
 
-  // As 25 leituras em paralelo. A ordem de hoje e o desempate pela chave única (design,
+  // As 27 leituras em paralelo. A ordem de hoje e o desempate pela chave única (design,
   // "Leituras"): a mesma do scripts/parity/snapshot.mjs, conferida no banco no G0.2.
   const [
     mentorados,
@@ -84,6 +84,8 @@ export async function carregarTudo(papel: Papel, usuarioId: string, db: Supabase
     validacoes,
     validacaoLojas,
     validacaoEventos,
+    acompanhamentos,
+    npsEnvios,
     mentores,
   ] = await Promise.all([
     completo
@@ -120,6 +122,10 @@ export async function carregarTudo(papel: Papel, usuarioId: string, db: Supabase
     lista("validacao_faturamento", ESQUEMAS.validacao_faturamento, [["competencia", false], ["id", true]]),
     lista("validacao_lojas", ESQUEMAS.validacao_lojas, [["validacao_id", true], ["id", true]]),
     lista("validacao_eventos", ESQUEMAS.validacao_eventos, [["criado_em", true], ["id", true]]),
+    // R29: o status do acompanhamento, que todo papel lê (o RLS libera o select).
+    lista("acompanhamento_sem_sessao", ESQUEMAS.acompanhamento_sem_sessao, [["mentorado_id", true]]),
+    // R30: as tentativas de envio do NPS. Só admin e diretoria leem (RLS), como as respostas.
+    doCompleto(() => lista("nps_envios", ESQUEMAS.nps_envios, [["sessao_id", true], ["enviado_em", true], ["id", true]])),
     lerMentores(db),
   ]);
 
@@ -158,6 +164,8 @@ export async function carregarTudo(papel: Papel, usuarioId: string, db: Supabase
     validacoes: ou("validacao_faturamento", validacoes, []),
     validacaoLojas: ou("validacao_lojas", validacaoLojas, []),
     validacaoEventos: ou("validacao_eventos", validacaoEventos, []),
+    acompanhamentos: ou("acompanhamento_sem_sessao", acompanhamentos, []),
+    npsEnvios: ou("nps_envios", npsEnvios, []),
     mentores: ou("mentores_ativos", mentores, []),
   };
   return { ok: true, dados, erros };

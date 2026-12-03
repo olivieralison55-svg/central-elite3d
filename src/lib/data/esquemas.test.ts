@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { z } from "zod";
 
 import { ESQUEMAS } from "./esquemas";
+import { validarLinhas } from "./paginar";
 
 type NomeRelacao = keyof typeof ESQUEMAS;
 
@@ -53,6 +54,7 @@ const LINHAS = {
     entrada_forma_pgto: "pix",
     restante_status: "Ainda não",
     restante_forma_pgto: null,
+    plano_contratado: null,
   },
   mentorados_basic: BASICO,
   parcelas: { id: "p1", mentorado_id: "m1", numero: 1, status: "aberta", vencimento: "2026-01-01", valor: 500, lia_bill_id: null },
@@ -252,6 +254,8 @@ const LINHAS = {
     arquivo_path: "Luan/2026-10/x-relatorio.pdf",
   },
   validacao_eventos: { id: "e1", validacao_id: "v1", tipo: "estado:enviado", detalhe: "detalhe", criado_em: "2026-11-03T12:00:00Z" },
+  acompanhamento_sem_sessao: { mentorado_id: "m1", referencia: "2026-10-01", status: "contatado", ultimo_contato: "2026-11-10" },
+  nps_envios: { id: "n1", mentorado_id: "m1", sessao_id: "s1", enviado_em: "2026-11-20" },
 } satisfies Record<NomeRelacao, Record<string, unknown>>;
 
 // NOT NULL provado: nas migrations de supabase/migrations/ (e nas funções que elas criam), ou a
@@ -288,6 +292,8 @@ const NAO_NULO: Record<NomeRelacao, string[]> = {
   validacao_faturamento: ["id", "mentor", "competencia", "estado", "checklist"],
   validacao_lojas: ["id", "validacao_id", "marketplace", "loja_nome", "periodo_inicio", "periodo_fim", "vendas", "pedidos", "cancelamentos", "devolucoes", "reembolsos", "elegivel"],
   validacao_eventos: ["id", "validacao_id", "tipo", "criado_em"],
+  acompanhamento_sem_sessao: ["mentorado_id", "referencia", "status"],
+  nps_envios: ["id", "mentorado_id", "sessao_id", "enviado_em"],
 };
 
 const RELACOES = Object.keys(LINHAS) as NomeRelacao[];
@@ -330,6 +336,8 @@ describe("schemas das leituras R01–R23 (DATA-02, DATA-03, EDGE-05, GER-06)", (
       "validacao_faturamento",
       "validacao_lojas",
       "validacao_eventos",
+      "acompanhamento_sem_sessao",
+      "nps_envios",
     ]);
   });
 
@@ -348,6 +356,16 @@ describe("schemas das leituras R01–R23 (DATA-02, DATA-03, EDGE-05, GER-06)", (
         expect(recusada, `${rel}.${coluna}`).toEqual(NAO_NULO[rel].includes(coluna) ? [[coluna]] : null);
       }
     }
+  });
+
+  it("SIT-06: mentorados aceita plano_contratado com texto e sem a coluna", () => {
+    expect(ESQUEMAS.mentorados.parse({ ...LINHAS.mentorados, plano_contratado: "Vitalício" }).plano_contratado).toBe("Vitalício");
+    const { plano_contratado: _sem, ...semPlano } = LINHAS.mentorados;
+    expect(ESQUEMAS.mentorados.parse(semPlano)).toEqual(semPlano);
+  });
+
+  it("SIT-06: a view do mentor passa sem plano_contratado e não o devolve", () => {
+    expect(ESQUEMAS.mentorados_basic.parse({ ...BASICO, plano_contratado: "Vitalício" })).toEqual(BASICO);
   });
 
   it("EDGE-05: sessoes.status aceita texto fora de S_STATUS e o devolve cru", () => {
@@ -393,6 +411,31 @@ describe("schemas das leituras R01–R23 (DATA-02, DATA-03, EDGE-05, GER-06)", (
       ["analise_ia_mentor", { ...LINHAS.analise_ia_mentor, mentorados: [{ ...LEITURA_MENTORADO, pros: "Vendeu" }] }, ["mentorados", 0, "pros"]],
     ];
     for (const [rel, linha, caminho] of casos) expect(caminhosRecusados(rel, linha), `${rel} ${caminho.join(".")}`).toEqual([caminho]);
+  });
+
+  it("ACP-02: o status aceita só os cinco valores do acompanhamento", () => {
+    for (const status of ["pendente", "contatado", "sem_resposta", "aguardando", "agendado"]) {
+      expect(ESQUEMAS.acompanhamento_sem_sessao.parse({ ...LINHAS.acompanhamento_sem_sessao, status }).status).toBe(status);
+    }
+  });
+
+  it("ACP-02: status fora do enum é descartado pelo validarLinhas", () => {
+    const erro = vi.spyOn(console, "error").mockImplementation(() => {});
+    const lido = validarLinhas("acompanhamento_sem_sessao", ESQUEMAS.acompanhamento_sem_sessao, [{ ...LINHAS.acompanhamento_sem_sessao, status: "Contato realizado" }]);
+    expect(lido).toEqual({ ok: false, erro: "acompanhamento_sem_sessao: schema mismatch" });
+    erro.mockRestore();
+  });
+
+  it("NPS-10: a tentativa de envio válida passa pelo schema", () => {
+    expect(ESQUEMAS.nps_envios.parse(LINHAS.nps_envios)).toEqual(LINHAS.nps_envios);
+  });
+
+  it("NPS-12: tentativa sem sessao_id é descartada pelo validarLinhas", () => {
+    const erro = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { sessao_id: _fora, ...semSessao } = LINHAS.nps_envios;
+    const lido = validarLinhas("nps_envios", ESQUEMAS.nps_envios, [semSessao]);
+    expect(lido).toEqual({ ok: false, erro: "nps_envios: schema mismatch" });
+    erro.mockRestore();
   });
 
   it("GER-06: a análise no formato antigo guarda pontos_fortes, pontos_de_atencao e sinais", () => {

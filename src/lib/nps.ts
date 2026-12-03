@@ -1,6 +1,7 @@
 import { casaBusca } from "./busca";
 import { diaSP, segundaDe } from "./datas";
-import type { ExpResposta, Mentorado, NpsResposta } from "./data/esquemas";
+import { PRAZO_REENVIO_NPS_DIAS } from "./constantes";
+import type { ExpResposta, Mentorado, NpsEnvio, NpsResposta } from "./data/esquemas";
 import { aplicarOrdem, type Ordem, type ValorDeOrdem } from "./ordem";
 
 // NPS do index.html (:2748–2763, :2895–3008; mapeamento §3.9). As notas são as que o mentorado dá
@@ -176,3 +177,36 @@ export function resumoExperiencia(experiencia: readonly ExpResposta[]): ResumoEx
 
 // A cor do índice de um item: 75 ou mais verde, 50 ou mais âmbar, o resto vermelho.
 export const tomDoIndice = (indice: number): "success" | "warning" | "danger" => (indice >= 75 ? "success" : indice >= 50 ? "warning" : "danger");
+
+export type EstadoEnvio = "pendente_envio" | "aguardando" | "recontatar";
+
+const DIA_MS = 86_400_000;
+// Dias de calendário entre dois "AAAA-MM-DD" (a diferença em ms erraria uma hora no horário de verão).
+const diasEntre = (de: string, ate: string): number => {
+  const [a1, m1, d1] = de.split("-").map(Number);
+  const [a2, m2, d2] = ate.split("-").map(Number);
+  return Math.round((Date.UTC(a2, m2 - 1, d2) - Date.UTC(a1, m1 - 1, d1)) / DIA_MS);
+};
+
+// O estado da pendência da pesquisa de UMA sessão pela última tentativa de envio dela: sem tentativa
+// é "pendente_envio"; de 0 a 9 dias é "aguardando" (a linha some); de PRAZO_REENVIO_NPS_DIAS em
+// diante é "recontatar". Tentativa de outra sessão não conta (NPS-12); a segunda recomeça a
+// contagem (NPS-09).
+export function estadoEnvio(
+  envios: readonly NpsEnvio[],
+  sessaoId: string,
+  hoje: string,
+): { estado: EstadoEnvio; tentativas: number; ultimo: string | null } {
+  const datas = envios.filter((e) => e.sessao_id === sessaoId).map((e) => e.enviado_em);
+  if (!datas.length) return { estado: "pendente_envio", tentativas: 0, ultimo: null };
+  const ultimo = datas.reduce((a, b) => (b > a ? b : a));
+  const estado = diasEntre(ultimo, hoje) >= PRAZO_REENVIO_NPS_DIAS ? "recontatar" : "aguardando";
+  return { estado, tentativas: datas.length, ultimo };
+}
+
+// O texto padrão do Contatar (aprovado pelo CX em 24/11/2026). Etapa ou mentor nulos saem da frase.
+export function mensagemNps(nome: string, etapa: string | null, mentor: string | null, link: string): string {
+  const primeiro = nome.trim().split(/\s+/)[0];
+  const sessao = ["a sua sessão", etapa ? `de ${etapa}` : "", mentor ? `com ${mentor}` : ""].filter(Boolean).join(" ");
+  return `Oi${primeiro ? `, ${primeiro}` : ""}! Como foi ${sessao}? Responder leva 1 minuto: ${link}`;
+}

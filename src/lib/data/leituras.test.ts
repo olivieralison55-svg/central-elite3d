@@ -76,6 +76,8 @@ function clienteFalso({ usuario = "u1", tabelas = {}, falhas = {} }: Cenario = {
 // toda relação cair num campo que dá para conferir.
 const ORFA = { id: "s9", mentorado_id: "m2", mentorado_nome: "Bruno Dias", etapa: "Checkup 2", mentor: null, data: "2026-09-01", hora: "15:00:00", status: "Agendada" };
 const TRANSCRICAO = { drive_id: "d1", mentor: "Luan", status: "aceita", realizada_em: "2026-10-01T13:00:00Z", mentorado_id: "m1" };
+const ACOMPANHAMENTO = { mentorado_id: "m2", referencia: "2026-10-01", status: "contatado" as const, ultimo_contato: "2026-11-10" };
+const NPS_ENVIO = { id: "n1", mentorado_id: "m1", sessao_id: "s1", enviado_em: "2026-11-20" };
 const ADESAO = { respostas: 3, mentorados_com_sessao: 10 };
 
 function cenario() {
@@ -105,9 +107,11 @@ function cenario() {
     experiencia_adesao: [ADESAO],
     analise_ia_mentor: [analiseMentor],
     transcricoes: [TRANSCRICAO],
+    acompanhamento_sem_sessao: [ACOMPANHAMENTO],
+    nps_envios: [NPS_ENVIO],
     mentores_ativos: d.mentores.map((nome) => ({ nome })),
   };
-  const completo: Dataset = { ...d, orfas: [ORFA], adesao: ADESAO, transcricoes: [TRANSCRICAO] };
+  const completo: Dataset = { ...d, orfas: [ORFA], acompanhamentos: [ACOMPANHAMENTO], npsEnvios: [NPS_ENVIO], adesao: ADESAO, transcricoes: [TRANSCRICAO] };
   // A view do mentor não tem as colunas financeiras, e ele não recebe nada do que só admin e diretoria leem.
   const doMentor: Dataset = {
     ...completo,
@@ -120,6 +124,7 @@ function cenario() {
     stlPedidos: [],
     stlProdutos: [],
     nps: [],
+    npsEnvios: [],
     experiencia: [],
     analise: analiseMentor,
     transcricoes: [],
@@ -152,6 +157,8 @@ const DO_COMPLETO = [
   "validacao_faturamento",
   "validacao_lojas",
   "validacao_eventos",
+  "acompanhamento_sem_sessao",
+  "nps_envios",
   "mentores_ativos",
 ];
 const DO_MENTOR = [
@@ -171,6 +178,7 @@ const DO_MENTOR = [
   "validacao_faturamento",
   "validacao_lojas",
   "validacao_eventos",
+  "acompanhamento_sem_sessao",
   "mentores_ativos",
 ];
 const ADESAO_ARGS = { p_desde: "2026-10-13", p_prazo_dias: 2 };
@@ -198,6 +206,8 @@ const COMPLEMENTARES: Array<[Relacao, keyof Dataset, [] | null]> = [
   ["validacao_faturamento", "validacoes", []],
   ["validacao_lojas", "validacaoLojas", []],
   ["validacao_eventos", "validacaoEventos", []],
+  ["acompanhamento_sem_sessao", "acompanhamentos", []],
+  ["nps_envios", "npsEnvios", []],
   ["mentores_ativos", "mentores", []],
 ];
 
@@ -264,6 +274,26 @@ describe("carga inteira e nota (DATA-02, DATA-04, DATA-06, DATA-07, DATA-08, GAT
       await carregarTudo(papel, "u1", f.db);
       expect(f.pedidos.map((p) => p.alvo).sort(), papel).toEqual([...esperado].sort());
     }
+  });
+
+  it("ACP-08: admin, diretoria e mentor recebem as linhas do acompanhamento em dataset.acompanhamentos", async () => {
+    const { tabelas } = cenario();
+    for (const papel of ["admin", "diretoria", "mentor"] as const) {
+      const carga = await carregarTudo(papel, "u1", clienteFalso({ tabelas }).db);
+      expect(carga.ok && carga.dados.acompanhamentos, papel).toEqual([ACOMPANHAMENTO]);
+    }
+  });
+
+  it("NPS-06: admin e diretoria recebem as tentativas em dataset.npsEnvios; o mentor não consulta a tabela", async () => {
+    const { tabelas } = cenario();
+    for (const papel of ["admin", "diretoria"] as const) {
+      const carga = await carregarTudo(papel, "u1", clienteFalso({ tabelas }).db);
+      expect(carga.ok && carga.dados.npsEnvios, papel).toEqual([NPS_ENVIO]);
+    }
+    const doMentor = clienteFalso({ tabelas });
+    const carga = await carregarTudo("mentor", "u1", doMentor.db);
+    expect(carga.ok && carga.dados.npsEnvios).toEqual([]);
+    expect(doMentor.pedidos.map((p) => p.alvo)).not.toContain("nps_envios");
   });
 
   it("DATA-08 e GATE-08: R20 e os mentores do cadastro para os 3 papéis, nenhuma outra rpc e nenhuma escrita", async () => {

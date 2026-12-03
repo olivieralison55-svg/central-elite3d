@@ -59,11 +59,12 @@ export function StatusContrato({ status }: { status: string | null | undefined }
   return <Badge variant={tom}>{rotulo}</Badge>;
 }
 
-// A situação que não é ativo (pillSituacao, index.html:939–944): cancelado ou pausado.
+// A situação que não é ativo (pillSituacao, index.html:939–944): cancelado, pausado ou migrado.
 export function SituacaoMentorado({ mentorado }: { mentorado: Pick<Mentorado, "situacao" | "cancelado"> }) {
   const situacao = situacaoDe(mentorado);
   if (situacao === "cancelado") return <Badge variant="danger">cancelado</Badge>;
   if (situacao === "pausado") return <Badge variant="warning">pausado</Badge>;
+  if (situacao === "migrado") return <Badge variant="neutral">migrado</Badge>;
   return null;
 }
 

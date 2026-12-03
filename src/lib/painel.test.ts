@@ -139,6 +139,34 @@ describe("painel do Dashboard (OPS-01, OPS-05, GER-08)", () => {
     expect(contagem(com({ mentorados, sessoes }), "semSessao")).toBe(2);
   });
 
+  it("ACP-01, ACP-04 e ACP-05: o item traz a referência e o status do registro vigente; registro de outra entrada ou ausente vale Pendente", () => {
+    const mentorados = ["a", "b", "c", "d"].map((id) => mentorado({ id, data_fechamento: dia(-200) }));
+    const sessoes = ["a", "b", "c"].map((id) => sessao({ id: `s-${id}`, mentorado_id: id, data: dia(-40) }));
+    const acompanhamentos = [
+      { mentorado_id: "a", referencia: dia(-40), status: "sem_resposta" as const, ultimo_contato: dia(-5) },
+      // b saiu da lista e voltou: o registro é da entrada anterior.
+      { mentorado_id: "b", referencia: dia(-90), status: "agendado" as const, ultimo_contato: dia(-70) },
+    ];
+    const { itens } = painel(com({ mentorados, sessoes, acompanhamentos }), "admin", HOJE, "").listas.risco;
+    expect(itens.map((r) => [r.mentorado.id, r.ref, r.acompanhamento])).toEqual([
+      ["a", dia(-40), { status: "sem_resposta", ultimoContato: dia(-5) }],
+      ["b", dia(-40), { status: "pendente", ultimoContato: null }],
+      ["c", dia(-40), { status: "pendente", ultimoContato: null }],
+      // d nunca concluiu 1:1: a referência é o fechamento.
+      ["d", dia(-200), { status: "pendente", ultimoContato: null }],
+    ]);
+  });
+
+  it("ACP-05: registro cuja referência é o fechamento vale enquanto o mentorado nunca concluiu 1:1; ao concluir uma, volta Pendente", () => {
+    const mentorados = [mentorado({ id: "a", data_fechamento: dia(-200) })];
+    const acompanhamentos = [{ mentorado_id: "a", referencia: dia(-200), status: "contatado" as const, ultimo_contato: dia(-3) }];
+    const nunca = painel(com({ mentorados, acompanhamentos }), "admin", HOJE, "").listas.risco.itens;
+    expect(nunca.map((r) => r.acompanhamento)).toEqual([{ status: "contatado", ultimoContato: dia(-3) }]);
+    const sessoes = [sessao({ id: "s-a", mentorado_id: "a", data: dia(-40) })];
+    const depois = painel(com({ mentorados, sessoes, acompanhamentos }), "admin", HOJE, "").listas.risco.itens;
+    expect(depois.map((r) => r.acompanhamento)).toEqual([{ status: "pendente", ultimoContato: null }]);
+  });
+
   it("OPS-01: sem subir de marco há +30 dias: contrato assinado; régua na última subida (CONCLUIDO ou passou, pela data ou pelo updated_at), senão o fechamento", () => {
     const rotas = [{ id: "r1", slug: "mkt", nome: "Marketplace", modelo: null, ordem: 1, unidade: "mes" }];
     const marcos = [{ ...datasetDeTeste().marcos[1], id: "k1", rota_id: "r1", nome: "Marco 01" }];
@@ -212,6 +240,43 @@ describe("painel do Dashboard (OPS-01, OPS-05, GER-08)", () => {
     ]);
   });
 
+  describe("tentativas de envio da pesquisa de sessão (NPS-05 a NPS-08, NPS-11, NPS-12)", () => {
+    const hoje = "2026-10-30";
+    // m1 tem a 1:1 n1 (28/10) pendente; m2 e os demais não têm sessão no período.
+    const base = () => [...datasetDeTeste().sessoes, sessao({ id: "n1", etapa: "Checkup 2", ordem: 4, data: "2026-10-28", hora: "10:00:00" })];
+    const envio = (sessao_id: string, enviado_em: string) => ({ id: `e-${sessao_id}-${enviado_em}`, mentorado_id: "m1", sessao_id, enviado_em });
+    const npsDe = (npsEnvios: Dataset["npsEnvios"], extra: Partial<Dataset> = {}) => {
+      const resultado = painel(com({ sessoes: base(), npsEnvios, ...extra }), "admin", hoje, "");
+      return { itens: resultado.listas.npsPend.itens, total: resultado.listas.npsPend.total, contagem: resultado.atencao.find((i) => i.chave === "npsSessao")?.contagem };
+    };
+
+    it("NPS-11: sem tentativa a linha fica como pendente de envio, com 0 tentativas", () => {
+      const { itens, contagem } = npsDe([]);
+      expect(itens.map((x) => [x.sessao.id, x.estado, x.tentativas, x.ultimo])).toEqual([["n1", "pendente_envio", 0, null]]);
+      expect(contagem).toBe(1);
+    });
+
+    it("NPS-06 e NPS-12: tentativa de 3 dias tira a linha da lista, do total e do contador; tentativa de outra sessão não esconde", () => {
+      const escondida = npsDe([envio("n1", "2026-10-27")]);
+      expect([escondida.itens, escondida.total, escondida.contagem]).toEqual([[], 0, 0]);
+      const deOutra = npsDe([envio("n0", "2026-10-29")]);
+      expect(deOutra.itens.map((x) => x.estado)).toEqual(["pendente_envio"]);
+    });
+
+    it("NPS-07: tentativa de 10 dias sem resposta volta como recontatar, com tentativas e última data, e conta", () => {
+      const { itens, contagem } = npsDe([envio("n1", "2026-10-20")]);
+      expect(itens.map((x) => [x.estado, x.tentativas, x.ultimo])).toEqual([["recontatar", 1, "2026-10-20"]]);
+      expect(contagem).toBe(1);
+    });
+
+    it("NPS-08: resposta a partir do dia da sessão encerra a pendência, qualquer que seja a idade da tentativa", () => {
+      const resposta = { ...datasetDeTeste().nps[0], id: "r1", mentorado_id: "m1", respondido_em: "2026-10-29T12:00:00Z" };
+      for (const envios of [[envio("n1", "2026-10-20")], [envio("n1", "2026-10-27")], []]) {
+        expect(npsDe(envios, { nps: [resposta] }).itens).toEqual([]);
+      }
+    });
+  });
+
   it("OPS-01 e OPS-10: os contadores, os números e os totais das listas ignoram a busca; só as listas recortam", () => {
     const sem = painel(datasetDeTeste(), "admin", HOJE, "");
     const busca = painel(datasetDeTeste(), "admin", HOJE, "bruno");
@@ -244,12 +309,19 @@ describe("painel do Dashboard (OPS-01, OPS-05, GER-08)", () => {
       ativos: 3,
       pausados: 1,
       cancelados: 1,
+      migrados: 0,
       concluidas1a1: 2,
       agendadas1a1: 1,
       encontros: 1,
       presencas: 2,
       encontrosAgendados: 1,
     });
+  });
+
+  it("SIT-11, SIT-12: o migrado entra em `migrados` e não conta em `ativos`", () => {
+    const mentorados = [...datasetDeTeste().mentorados, mentorado({ id: "m6", situacao: "migrado" })];
+    const { numeros, ativos } = painel(com({ mentorados }), "admin", HOJE, "");
+    expect([numeros.migrados, numeros.ativos, ativos]).toEqual([1, 3, 3]);
   });
 
   it("a progressão por faturamento: só ativo com faturamento, do maior para o menor, com o nível e o quanto falta; a busca recorta", () => {

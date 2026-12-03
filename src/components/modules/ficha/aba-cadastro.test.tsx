@@ -268,6 +268,55 @@ describe("aba Cadastro (OPS-11, OPS-12, OPS-13, WRITE-06, SEC-05)", () => {
     expect(render(<AbaCadastro mentorado={m4} />).vistos.some((v) => v.props.id === "ficha-pausado_em")).toBe(false);
   });
 
+  it("SIT-01, SIT-02, SIT-03: o select lista Ativo, Pausado, Cancelado, Migrado; o plano contratado só aparece em 'migrado'", () => {
+    const m1 = mentorado("m1");
+    const ativo = render(<AbaCadastro mentorado={m1} />).vistos;
+    expect(prop(ativo, "select", (p) => p.id === "ficha-situacao", "options")).toEqual([
+      { value: "ativo", label: "Ativo" },
+      { value: "pausado", label: "Pausado" },
+      { value: "cancelado", label: "Cancelado" },
+      { value: "migrado", label: "Migrado" },
+    ]);
+    for (const outra of ["ativo", "pausado", "cancelado"]) {
+      estado.valores.length = 0;
+      const lista = render(<AbaCadastro mentorado={m1} />).vistos;
+      chamar(prop(lista, "select", (p) => p.id === "ficha-situacao", "onChange"), outra);
+      const html = render(<AbaCadastro mentorado={m1} />);
+      expect(html.vistos.some((v) => v.props.id === "ficha-plano_contratado"), outra).toBe(false);
+      expect(html.html, outra).not.toContain("Plano contratado");
+    }
+    estado.valores.length = 0;
+    chamar(prop(render(<AbaCadastro mentorado={m1} />).vistos, "select", (p) => p.id === "ficha-situacao", "onChange"), "migrado");
+    const migrado = render(<AbaCadastro mentorado={m1} />);
+    expect(migrado.vistos.some((v) => v.props.id === "ficha-plano_contratado")).toBe(true);
+    expect(migrado.html).toContain("Plano contratado");
+  });
+
+  it.each([["vazio", ""], ["só espaços", "   "]])("SIT-04: migrado com plano %s mostra 'Informe o plano contratado' e não chama a escrita", async (_nome, plano) => {
+    const m1 = mentorado("m1");
+    chamar(prop(render(<AbaCadastro mentorado={m1} />).vistos, "select", (p) => p.id === "ficha-situacao", "onChange"), "migrado");
+    digitar(render(<AbaCadastro mentorado={m1} />).vistos, "ficha-plano_contratado", plano);
+    chamar(botao(render(<AbaCadastro mentorado={m1} />).vistos, "Salvar situação"));
+    await vi.waitFor(() => expect(toastErro.mock.calls).toEqual([["Informe o plano contratado"]]));
+    expect(situacao).not.toHaveBeenCalled();
+  });
+
+  it("SIT-06: salvar migrado envia o plano digitado, e a ficha de um migrado abre com o plano preenchido", async () => {
+    situacao.mockResolvedValue({ ok: true, linhas: 1 });
+    const m1 = mentorado("m1");
+    chamar(prop(render(<AbaCadastro mentorado={m1} />).vistos, "select", (p) => p.id === "ficha-situacao", "onChange"), "migrado");
+    digitar(render(<AbaCadastro mentorado={m1} />).vistos, "ficha-plano_contratado", "Vitalício");
+    chamar(botao(render(<AbaCadastro mentorado={m1} />).vistos, "Salvar situação"));
+    await vi.waitFor(() => expect(situacao).toHaveBeenCalledTimes(1));
+    expect(situacao.mock.calls[0]).toEqual(["m1", { situacao: "migrado", pausado_em: "", retorno_previsto: "", plano_contratado: "Vitalício" }, hojeSP()]);
+
+    estado.valores.length = 0;
+    const m4 = mentorado("m4", { situacao: "migrado", cancelado: false, plano_contratado: "Anual 2025" });
+    const lista = render(<AbaCadastro mentorado={m4} />).vistos;
+    expect(prop(lista, "select", (p) => p.id === "ficha-situacao", "value")).toBe("migrado");
+    expect(prop(lista, "input", (p) => p.id === "ficha-plano_contratado", "value")).toBe("Anual 2025");
+  });
+
   it("OPS-11: Excluir mostra o resumoExclusao e libera o botão só com o nome que casa por chaveNome; o clique confere de novo", async () => {
     const m1 = mentorado("m1");
     const fechado = render(<AbaCadastro mentorado={m1} />);

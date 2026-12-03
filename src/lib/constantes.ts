@@ -50,6 +50,12 @@ export const NIVEIS: readonly { nome: string; min: number }[] = [
 export const INICIO_COBRANCA_NPS = "2026-10-13";
 export const PRAZO_RESPOSTA_DIAS = 2;
 
+// Ajuste 06: depois de "Marcar como enviado", a linha some da lista por PRAZO_REENVIO_NPS_DIAS
+// (0 a 9 dias fora, 10 ou mais volta como "Recontatar"). É o único botão do prazo; o CX ainda
+// quer conversar sobre o número. O link é o formulário da pesquisa de sessão (CX, 24/11/2026).
+export const PRAZO_REENVIO_NPS_DIAS = 10;
+export const LINK_PESQUISA_SESSAO = "https://forms.gle/T3LXnbaPWt1LL8B47";
+
 // ponytail: meta fixa de 70%; virar configuração se a gestão quiser ajustar sem deploy.
 export const META_ADESAO_EXP = 0.7;
 export const LINK_PESQUISA_EXP =

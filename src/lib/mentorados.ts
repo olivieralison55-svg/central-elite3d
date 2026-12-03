@@ -4,7 +4,7 @@ import type { NovoMentorado } from "./data/escritas";
 
 // Mentorados do index.html (:811, :937–962, :1803–1812, :3691–3700).
 
-// A situação: ativo, pausado ou cancelado. Registro sem `situacao` cai no booleano antigo; sem
+// A situação: ativo, pausado, cancelado ou migrado. Registro sem `situacao` cai no booleano antigo; sem
 // registro, "ativo", como hoje (uma parcela de mentorado que não veio na carga conta como ativa).
 export const situacaoDe = (m: Pick<Mentorado, "situacao" | "cancelado"> | undefined): string =>
   m?.situacao || (m?.cancelado ? "cancelado" : "ativo");
@@ -21,6 +21,7 @@ const FILTROS: ReadonlyMap<string, (m: Mentorado) => boolean> = new Map([
   ["ativos", ehAtivo],
   ["pausados", (m: Mentorado) => situacaoDe(m) === "pausado"],
   ["cancelados", (m: Mentorado) => situacaoDe(m) === "cancelado"],
+  ["migrados", (m: Mentorado) => situacaoDe(m) === "migrado"],
   ["incompletos", (m: Mentorado) => !!m.cadastro_incompleto],
   ["contrato", (m: Mentorado) => ehAtivo(m) && m.contrato_status !== "Assinado"],
 ]);

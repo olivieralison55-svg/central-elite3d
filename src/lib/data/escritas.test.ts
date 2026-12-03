@@ -21,6 +21,8 @@ import {
   removerAnexo,
   restaurarCobranca,
   type ResultadoEscrita,
+  registrarEnvioNps,
+  salvarAcompanhamento,
   salvarCanalMentorado,
   salvarFaturamento,
   salvarMarco,
@@ -120,10 +122,9 @@ const SESSOES: Array<[string, (db: SupabaseClient) => Promise<ResultadoEscrita>]
   ["W03 cria", (db) => salvarSessao(null, SESSAO, db)],
   ["W03 atualiza", (db) => salvarSessao("s4", SESSAO, db)],
   ["W04", (db) => confirmarSessao("s3", "Luan", db)],
-  ["W05", (db) => delSessao("s3", db)],
 ];
 
-describe("escritas de sessão W01–W05 (WRITE-01, WRITE-02, OPS-06, OPS-08)", () => {
+describe("escritas de sessão W01–W05 (AGD-04, AGD-07, AGD-08, AGD-09, WRITE-01, WRITE-02, OPS-06, OPS-08)", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -192,10 +193,21 @@ describe("escritas de sessão W01–W05 (WRITE-01, WRITE-02, OPS-06, OPS-08)", (
     expect(f.pedidos).toEqual([[["from", "sessoes"], ["update", { status: "Concluída", mentor: "Luan" }], ["eq", "id", "s3"], ["select", "id"]]]);
   });
 
-  it("W05: delete().eq('id', id).select('id')", async () => {
-    const f = clienteFalso();
+  it("W05, AGD-04 e AGD-09: rpc('excluir_sessao', { p_id }) só com o id pedido, e o id devolvido vale sucesso", async () => {
+    const f = clienteFalso({ excluir_sessao: { data: "s3", error: null } });
     expect(await delSessao("s3", f.db)).toEqual({ ok: true, linhas: 1 });
-    expect(f.pedidos).toEqual([[["from", "sessoes"], ["delete"], ["eq", "id", "s3"], ["select", "id"]]]);
+    expect(f.pedidos).toEqual([[["rpc", "excluir_sessao", { p_id: "s3" }]]]);
+  });
+
+  it("W05 e AGD-08: o erro da rpc volta como { ok: false, erro } e vai ao console; sem id devolvido também é falha", async () => {
+    const erroNoConsole = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const mensagem = "sessão s3 não pôde ser excluída";
+    expect(await delSessao("s3", clienteFalso({ excluir_sessao: falha(mensagem) }).db)).toEqual({ ok: false, erro: mensagem });
+    expect(erroNoConsole.mock.calls.at(-1)).toEqual(["[central-elite3d] excluir_sessao", { message: mensagem }]);
+
+    const semId = await delSessao("s3", clienteFalso({ excluir_sessao: { data: null, error: null } }).db);
+    expect(semId.ok).toBe(false);
+    expect(erroNoConsole.mock.calls.at(-1)?.[0]).toBe("[central-elite3d] excluir_sessao: schema mismatch");
   });
 
   it("WRITE-02: resposta sem erro e com 0 linhas é { ok: false, zeroLinhas: true }, em W01–W05", async () => {
@@ -457,18 +469,45 @@ describe("escritas de mentorado W11–W14 (WRITE-01, WRITE-02, OPS-13, OPS-15)",
 
   it("W12: situacao, pausado_em (hoje se vazio) e retorno_previsto; fora de 'pausado', as duas datas vão nulas", async () => {
     const casos = [
-      [{ situacao: "pausado", pausado_em: "", retorno_previsto: "" }, { situacao: "pausado", pausado_em: "2026-10-14", retorno_previsto: null }],
+      [{ situacao: "pausado", pausado_em: "", retorno_previsto: "" }, { situacao: "pausado", pausado_em: "2026-10-14", retorno_previsto: null, plano_contratado: null }],
       [
         { situacao: "pausado", pausado_em: "2026-09-01", retorno_previsto: "2026-12-01" },
-        { situacao: "pausado", pausado_em: "2026-09-01", retorno_previsto: "2026-12-01" },
+        { situacao: "pausado", pausado_em: "2026-09-01", retorno_previsto: "2026-12-01", plano_contratado: null },
       ],
-      [{ situacao: "ativo", pausado_em: "2026-09-01", retorno_previsto: "2026-12-01" }, { situacao: "ativo", pausado_em: null, retorno_previsto: null }],
+      [
+        { situacao: "ativo", pausado_em: "2026-09-01", retorno_previsto: "2026-12-01" },
+        { situacao: "ativo", pausado_em: null, retorno_previsto: null, plano_contratado: null },
+      ],
     ] as const;
     for (const [campos, payload] of casos) {
       const f = clienteFalso();
       expect(await salvarSituacao("m4", campos, "2026-10-14", f.db), campos.situacao).toEqual({ ok: true, linhas: 1 });
       expect(f.pedidos, JSON.stringify(campos)).toEqual([[["from", "mentorados"], ["update", payload], ["eq", "id", "m4"], ["select", "id"]]]);
     }
+  });
+
+  it("SIT-06: 'migrado' grava o plano aparado e zera as datas da pausa", async () => {
+    const f = clienteFalso();
+    const campos = { situacao: "migrado", pausado_em: "2026-09-01", retorno_previsto: "2026-12-01", plano_contratado: "  Vitalício " };
+    expect(await salvarSituacao("m4", campos, "2026-10-14", f.db)).toEqual({ ok: true, linhas: 1 });
+    expect(f.pedidos).toEqual([
+      [["from", "mentorados"], ["update", { situacao: "migrado", pausado_em: null, retorno_previsto: null, plano_contratado: "Vitalício" }], ["eq", "id", "m4"], ["select", "id"]],
+    ]);
+  });
+
+  it.each(["ativo", "pausado", "cancelado"])("SIT-07: '%s' grava plano_contratado nulo mesmo com plano no formulário", async (situacao) => {
+    const f = clienteFalso();
+    await salvarSituacao("m4", { situacao, pausado_em: null, retorno_previsto: null, plano_contratado: "Vitalício" }, "2026-10-14", f.db);
+    const [, [, payload]] = f.pedidos[0] as [unknown, [string, { plano_contratado: string | null }]];
+    expect(payload.plano_contratado).toBeNull();
+  });
+
+  it("SIT-08: 'pausado' mantém pausado_em e retorno_previsto como antes, ao lado do plano nulo", async () => {
+    const f = clienteFalso();
+    await salvarSituacao("m4", { situacao: "pausado", pausado_em: "2026-09-01", retorno_previsto: "2026-12-01" }, "2026-10-14", f.db);
+    expect(f.pedidos).toEqual([
+      [["from", "mentorados"], ["update", { situacao: "pausado", pausado_em: "2026-09-01", retorno_previsto: "2026-12-01", plano_contratado: null }], ["eq", "id", "m4"], ["select", "id"]],
+    ]);
   });
 
   it("W13: delete().eq('id', id).select('id')", async () => {
@@ -736,6 +775,73 @@ describe("anexo das notas (AD-010)", () => {
       erro: "new row violates row-level security policy",
     });
     expect(erroNoConsole.mock.calls.at(-1)).toEqual(["[central-elite3d] notas-anexos", { message: "new row violates row-level security policy" }]);
+  });
+});
+
+describe("escrita do acompanhamento sem sessão (ACP-08, ACP-09, ACP-11)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("ACP-08 e ACP-09: upsert em acompanhamento_sem_sessao por mentorado_id, e nenhuma outra relação é tocada", async () => {
+    const f = clienteFalso();
+    expect(await salvarAcompanhamento("m1", "2026-10-01", "contatado", "2026-12-02", f.db)).toEqual({ ok: true, linhas: 1 });
+    expect(f.pedidos).toEqual([
+      [
+        ["from", "acompanhamento_sem_sessao"],
+        ["upsert", { mentorado_id: "m1", referencia: "2026-10-01", status: "contatado", ultimo_contato: "2026-12-02" }, { onConflict: "mentorado_id" }],
+        ["select", "mentorado_id"],
+      ],
+    ]);
+  });
+
+  it("ACP-08: sem data gravada, ultimo_contato vai null", async () => {
+    const f = clienteFalso();
+    await salvarAcompanhamento("m1", "2026-10-01", "agendado", null, f.db);
+    expect(f.pedidos[0]?.[1]).toEqual(["upsert", { mentorado_id: "m1", referencia: "2026-10-01", status: "agendado", ultimo_contato: null }, { onConflict: "mentorado_id" }]);
+  });
+
+  it("ACP-11: 0 linhas (RLS que recusa) e erro do banco voltam como falha, no console", async () => {
+    const erroNoConsole = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const vazia = clienteFalso({ acompanhamento_sem_sessao: linhas(0) });
+    expect(await salvarAcompanhamento("m1", "2026-10-01", "pendente", null, vazia.db)).toEqual({ ok: false, zeroLinhas: true });
+    const erro = clienteFalso({ acompanhamento_sem_sessao: falha("permission denied") });
+    expect(await salvarAcompanhamento("m1", "2026-10-01", "pendente", null, erro.db)).toEqual({ ok: false, erro: "permission denied" });
+    expect(erroNoConsole.mock.calls.at(-1)).toEqual(["[central-elite3d] acompanhamento_sem_sessao", { message: "permission denied" }]);
+  });
+});
+
+describe("registro de envio da pesquisa de sessão (NPS-05, NPS-09, NPS-10)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("NPS-05 e NPS-10: insert em nps_envios com mentorado, sessão e data, e nenhum update, upsert ou delete", async () => {
+    const f = clienteFalso();
+    expect(await registrarEnvioNps("m1", "s1", "2026-12-02", f.db)).toEqual({ ok: true, linhas: 1 });
+    expect(f.pedidos).toEqual([
+      [
+        ["from", "nps_envios"],
+        ["insert", { mentorado_id: "m1", sessao_id: "s1", enviado_em: "2026-12-02" }],
+        ["select", "id"],
+      ],
+    ]);
+  });
+
+  it("NPS-09: chamar de novo para a mesma sessão insere outra linha", async () => {
+    const f = clienteFalso();
+    await registrarEnvioNps("m1", "s1", "2026-11-20", f.db);
+    await registrarEnvioNps("m1", "s1", "2026-12-02", f.db);
+    expect(f.pedidos.map((p) => p[1]?.[0])).toEqual(["insert", "insert"]);
+  });
+
+  it("0 linhas (RLS que recusa) e erro do banco voltam como falha, no console", async () => {
+    const erroNoConsole = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const vazia = clienteFalso({ nps_envios: linhas(0) });
+    expect(await registrarEnvioNps("m1", "s1", "2026-12-02", vazia.db)).toEqual({ ok: false, zeroLinhas: true });
+    const erro = clienteFalso({ nps_envios: falha("permission denied") });
+    expect(await registrarEnvioNps("m1", "s1", "2026-12-02", erro.db)).toEqual({ ok: false, erro: "permission denied" });
+    expect(erroNoConsole.mock.calls.at(-1)).toEqual(["[central-elite3d] nps_envios", { message: "permission denied" }]);
   });
 });
 
